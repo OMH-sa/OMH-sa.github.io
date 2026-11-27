@@ -1,0 +1,2713 @@
+<!doctype html>
+<!--
+  Osama Hurubi — portfolio (one file: HTML + CSS + vanilla JS, no build step)
+
+  RUN        Open this file in a browser, or serve the folder:  python -m http.server
+  EDIT       Everything lives in the script at the bottom, in this order:
+               SETTINGS  contact details, CV file, whether tracking, the motion
+                         field and the detail agent start switched on, the agent's rules
+               CV        the CV text, line by line (the page checks itself against it)
+               CONTENT   projects, skills, timeline, certificates
+             Every string is L("English", "العربية", "cv_line_key").
+  CV BUTTON  Keep Osama_Hurubi_CV.pdf next to this file (or change SETTINGS.cvFile).
+  LANGUAGE   Default is the lang attribute on <html>. ?lang=ar or ?lang=en overrides it.
+  COLOURS    Visitors get no colour controls. data-scheme on <html> decides the look:
+               auto   follow the visitor's device (light or dark)
+               day    always the light look
+               night  always the dark look
+             All colour values are in section 1 of the stylesheet.
+-->
+<html lang="en" dir="ltr" data-scheme="auto" data-theme="day" data-detail="full" data-hero="in">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osama Hurubi | AI Engineer, Computer Vision &amp; Machine Learning</title>
+<meta name="description" content="Portfolio of Osama Hurubi, an AI engineer in Riyadh working on object detection and tracking, data pipelines, model evaluation, and LLM applications.">
+<meta name="author" content="Osama Hurubi">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f7">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="Osama Hurubi | AI Engineer, Computer Vision &amp; Machine Learning">
+<meta property="og:description" content="A portfolio that tracks, checks its own numbers, and lets you make the call.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0f12'/%3E%3Cpath d='M6 12V6h6M20 6h6v6M26 20v6h-6M12 26H6v-6' fill='none' stroke='%23ff6b2c' stroke-width='3'/%3E%3Crect x='13' y='13' width='6' height='6' fill='%23f3f5f7'/%3E%3C/svg%3E">
+
+<!-- Resolve language and colour scheme before first paint, so nothing flashes. -->
+<script>
+(function () {
+  var d = document.documentElement;
+  d.setAttribute("data-default-lang", d.lang);
+  var scheme = d.getAttribute("data-scheme");
+  d.setAttribute("data-theme", scheme === "day" || scheme === "night" ? scheme :
+    (window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day"));
+  try {
+    var asked = new URLSearchParams(location.search).get("lang");
+    var lang = (asked === "ar" || asked === "en") ? asked : (localStorage.getItem("oh-lang") || d.lang);
+    d.lang = lang;
+    d.dir = lang === "ar" ? "rtl" : "ltr";
+  } catch (e) { /* storage blocked: defaults stand */ }
+})();
+</script>
+
+<!-- Fonts load without blocking render; the page is readable in system fonts if they fail. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500..800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500..800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap"></noscript>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Osama Hurubi",
+  "alternateName": "أسامه هروبي",
+  "jobTitle": "AI Engineer",
+  "address": { "@type": "PostalAddress", "addressLocality": "Riyadh", "addressCountry": "SA" },
+  "alumniOf": { "@type": "CollegeOrUniversity", "name": "Jazan University" },
+  "knowsLanguage": ["ar", "en"],
+  "sameAs": ["https://linkedin.com/in/osama-hurubi", "https://github.com/OMH-sa"]
+}
+</script>
+
+<style>
+/* ==========================================================================
+   1. Tokens
+   Black and white, plus one signal colour. The signal means exactly one thing
+   wherever it appears: the page is tracking, checking or confirming something.
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  --font-display: "Alexandria", "IBM Plex Sans Arabic", "Segoe UI", "Noto Kufi Arabic", "Geeza Pro", system-ui, sans-serif;
+  --font-text: "IBM Plex Sans Arabic", "IBM Plex Sans", "Segoe UI", "Noto Sans Arabic", "Geeza Pro", Tahoma, system-ui, sans-serif;
+
+  /* Day */
+  --field: #f3f5f7;
+  --panel: #ffffff;
+  --ink: #0c0f12;
+  --heading: #0c0f12;
+  --muted: #57606a;
+  --ghost: #7e8892;
+  --line: #d5dbe1;
+  --control: #76808a;
+  --warn: #c2271d;
+  --signal: #e8500a;
+  --on-signal: #0c0f12;
+
+  /* The dark block (flagship project and status bar) is dark in both looks. */
+  --block: #0c0f12;
+  --on-block: #f2f4f6;
+  --on-block-muted: #a9b2bb;
+  --block-line: rgba(255, 255, 255, .16);
+  --block-control: rgba(255, 255, 255, .55);
+  --block-signal: #ff6b2c;
+  --track: rgba(255, 255, 255, .12);
+  --context: #8a939d;
+
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+  --section: clamp(4rem, 9vw, 7rem);
+  --radius: 2px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --hud: 3.25rem;
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --field: #0b0e12;
+  --panel: #12171d;
+  --ink: #eef1f4;
+  --heading: #eef1f4;
+  --muted: #97a1ab;
+  --ghost: #6b7682;
+  --line: #252c35;
+  --control: #6b7682;
+  --warn: #ff7a70;
+  --signal: #ff6b2c;
+  --block: #171d25;
+}
+
+/* ==========================================================================
+   2. Base
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-block-start: 5rem;
+}
+/* Arabic sets slightly larger: IBM Plex Sans Arabic runs small next to its Latin. */
+html[lang="ar"] { font-size: 106.25%; }
+
+body {
+  margin: 0;
+  min-block-size: 100vh;
+  padding-block-end: var(--hud);
+  background: var(--field);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: clamp(1rem, .95rem + .25vw, 1.0625rem);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html[lang="ar"] body { line-height: 1.85; }
+
+h1, h2, h3, h4, p, dl, dd, ol, ul, figure, blockquote { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+[hidden] { display: none !important; }
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: .07em;
+  text-underline-offset: .22em;
+}
+a:hover { background: var(--signal); color: var(--on-signal); text-decoration-color: transparent; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+::selection { background: var(--signal); color: var(--on-signal); }
+
+/* Latin terms inside Arabic sentences: keep them whole and left-to-right. */
+bdi.tok { white-space: nowrap; }
+
+.sr-only {
+  position: absolute; inline-size: 1px; block-size: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+.container { inline-size: min(100% - 2 * var(--gutter), 73.75rem); margin-inline: auto; }
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--heading);
+  letter-spacing: -.025em;
+  line-height: 1.12;
+}
+html[lang="ar"] .display { letter-spacing: 0; line-height: 1.4; }
+
+.skip {
+  position: absolute; inset-inline-start: 1rem; inset-block-start: -5rem; z-index: 60;
+  padding: .6rem 1rem; border-radius: var(--radius);
+  background: var(--ink); color: var(--field);
+  font-weight: 600; text-decoration: none;
+}
+.skip:focus { inset-block-start: 1rem; }
+
+/* A checked number. The band under it is the signal colour; pointing at it shows its CV line. */
+.fig {
+  font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink);
+  background: linear-gradient(transparent 68%, color-mix(in srgb, var(--signal) 45%, transparent) 68%);
+  cursor: help;
+}
+.fig-date { background: none; font-weight: inherit; color: inherit; }
+.fig.is-scanning { background: var(--signal); color: var(--on-signal); }
+.fig.is-invented { background: none; text-decoration: underline wavy var(--warn); color: var(--warn); }
+
+/* ==========================================================================
+   3. Controls
+   ========================================================================== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-block-size: 2.75rem; padding: .5rem 1.1rem;
+  border: 1.5px solid var(--control); border-radius: var(--radius);
+  background: transparent; color: var(--ink);
+  font-weight: 600; font-size: .9375rem; line-height: 1.2;
+  text-decoration: none; white-space: nowrap;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.btn:hover { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+.btn-primary { background: var(--ink); border-color: var(--ink); color: var(--field); }
+.btn-small { min-block-size: 2.25rem; padding: .3rem .8rem; }
+.btn.is-done { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+.btn:disabled, .btn:disabled:hover { background: transparent; border-color: var(--line); color: var(--ghost); cursor: default; }
+.icon { flex: none; inline-size: 1rem; block-size: 1rem; }
+
+.tool {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-inline-size: 2.5rem; min-block-size: 2.5rem; padding-inline: .65rem;
+  border-radius: var(--radius);
+  font-weight: 600; font-size: .9375rem; line-height: 1;
+}
+.tool:hover { background: var(--signal); color: var(--on-signal); }
+.tool-lang { font-family: var(--font-display); }
+
+/* ==========================================================================
+   4. Header
+   ========================================================================== */
+.site-header {
+  position: sticky; inset-block-start: 0; z-index: 20;
+  background: var(--field);
+  background: color-mix(in srgb, var(--field) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-block-end: 1px solid var(--line);
+}
+.site-bar { position: relative; display: flex; align-items: center; gap: .75rem; min-block-size: 3.75rem; }
+
+.brand {
+  font-family: var(--font-display); font-weight: 700; font-size: 1.0625rem;
+  color: var(--heading); text-decoration: none; letter-spacing: -.02em; white-space: nowrap;
+  transition: opacity .2s, visibility .2s;
+}
+html[lang="ar"] .brand { letter-spacing: 0; }
+.brand:hover { background: none; color: var(--heading); text-decoration: underline; text-decoration-color: currentColor; }
+/* While the big name is on screen, the small one stays out of the way. */
+html[data-hero="in"] .brand { opacity: 0; visibility: hidden; }
+
+.nav { display: flex; align-items: center; gap: .25rem; margin-inline-start: auto; }
+.nav a {
+  display: inline-flex; align-items: center; min-block-size: 2.5rem; padding-inline: .7rem;
+  border-radius: var(--radius); font-size: .9375rem; text-decoration: none;
+}
+.nav a[aria-current="true"] { box-shadow: inset 0 -2px 0 var(--signal); border-radius: 0; }
+.nav .nav-cv { display: none; }
+
+.tools { display: flex; align-items: center; gap: .25rem; }
+.tools .btn { margin-inline-start: .5rem; }
+.tool-menu { display: none; }
+
+@media (max-width: 22.4rem) { .brand { display: none; } }
+@media (max-width: 58rem) {
+  .tools { margin-inline-start: auto; }
+  .tools .btn { display: none; }
+  .tool-menu { display: inline-flex; }
+  .nav {
+    display: none;
+    position: absolute; inset-inline: calc(-1 * var(--gutter)); inset-block-start: 100%;
+    flex-direction: column; align-items: stretch; gap: 0;
+    padding: .5rem var(--gutter) 1rem;
+    background: var(--field); border-block-end: 1px solid var(--line);
+  }
+  .nav[data-open="true"] { display: flex; }
+  .nav a { min-block-size: 3rem; padding-inline: 0; border-block-end: 1px solid var(--line); font-size: 1rem; }
+  .nav a[aria-current="true"] { box-shadow: none; font-weight: 600; }
+  .nav .nav-cv { display: inline-flex; border-block-end: 0; font-weight: 600; }
+}
+
+/* ==========================================================================
+   5. Hero
+   ========================================================================== */
+.hero { padding-block: clamp(2.75rem, 7vw, 5rem) clamp(3rem, 6vw, 4.5rem); }
+
+/* Both scripts, each on its natural side. The primary one follows the page language. */
+.nameplate { display: grid; margin-block-end: clamp(1.5rem, 3vw, 2.25rem); }
+.np {
+  display: block; margin: 0;
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(2.25rem, 11.2vw, 7rem);
+}
+.np[lang="en"] { letter-spacing: -.04em; line-height: 1.06; view-transition-name: name-latin; }
+.np[lang="ar"] { letter-spacing: 0; line-height: 1.5; view-transition-name: name-arabic; }
+.np-primary { justify-self: start; text-align: start; color: var(--heading); }
+.np-secondary { justify-self: end; text-align: end; color: var(--ghost); transition: color .15s; }
+.np-secondary:hover, .np-secondary:focus-visible { color: var(--heading); }
+/* Arabic on top: its descender dots need room above the Latin line. */
+.np-primary[lang="ar"] + .np-secondary { margin-block-start: .22em; }
+.np-hint {
+  display: block; margin-block-start: .35rem; text-align: start;
+  font-size: .9375rem; font-weight: 600; letter-spacing: 0; line-height: 1.6;
+  color: var(--muted);
+  text-decoration: underline; text-decoration-thickness: .07em; text-underline-offset: .25em;
+}
+.np-secondary:hover .np-hint { color: var(--on-signal); background: var(--signal); text-decoration-color: transparent; }
+
+.role {
+  font-family: var(--font-display); font-weight: 600;
+  font-size: clamp(1.25rem, 1rem + 1.25vw, 1.75rem); line-height: 1.25;
+  letter-spacing: -.015em;
+}
+html[lang="ar"] .role { letter-spacing: 0; line-height: 1.5; }
+
+.hero-grid {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: clamp(2rem, 5vw, 5rem); align-items: start;
+}
+.lead { margin-block-start: 1rem; font-size: 1.125rem; max-inline-size: 34rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block-start: 1.75rem; }
+
+.facts > div {
+  display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); column-gap: 1.25rem;
+  padding-block: .7rem; border-block-start: 1px solid var(--line);
+}
+.facts > div:last-child { border-block-end: 1px solid var(--line); }
+.facts dt { color: var(--muted); font-size: .9375rem; }
+.fact-detail { display: block; color: var(--muted); font-size: .9375rem; }
+.facts .links { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+
+@media (max-width: 52rem) { .hero-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- The four behaviours ---- */
+.how { padding-block: 0 var(--section); }
+.how-title { font-size: clamp(1.375rem, 1.1rem + 1.2vw, 1.875rem); max-inline-size: 26ch; margin-block-end: 1.25rem; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.tile {
+  display: flex; flex-direction: column; gap: .5rem;
+  padding: 1.15rem 1.15rem 1.25rem; background: var(--panel);
+  transition: background-color .15s;
+}
+.tile:hover { background: color-mix(in srgb, var(--signal) 10%, var(--panel)); }
+.tile-name { font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; color: var(--heading); }
+.tile-read { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile-read b { display: inline-block; padding-inline: .35em; background: var(--signal); color: var(--on-signal); font-weight: 600; border-radius: var(--radius); }
+.tile-read small { display: block; margin-block-start: .3rem; font-size: .8125rem; font-weight: 400; line-height: 1.45; color: var(--muted); }
+.tile-quote { margin-block-start: auto; padding-block-start: .75rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
+.tile-from { display: block; margin-block-start: .3rem; font-size: .875rem; }
+@media (max-width: 60rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 34rem) { .tiles { grid-template-columns: minmax(0, 1fr); } }
+
+/* ==========================================================================
+   6. Sections
+   ========================================================================== */
+.section { padding-block: 0 var(--section); }
+.section-title { font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3rem); margin-block-end: clamp(1.25rem, 3vw, 2rem); }
+.sub-title { font-family: var(--font-display); font-weight: 600; font-size: 1.1875rem; color: var(--heading); margin-block-end: 1rem; }
+.sub-title span { color: var(--muted); font-weight: 500; margin-inline-start: .35rem; }
+.sub-title .fig { color: var(--muted); font-weight: 500; }
+
+/* ==========================================================================
+   7. Projects and claims
+   ========================================================================== */
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block-end: clamp(1.5rem, 3vw, 2.25rem); }
+.chip {
+  display: inline-flex; align-items: baseline; gap: .45rem;
+  min-block-size: 2.5rem; padding: .45rem .85rem;
+  border: 1.5px solid var(--control); border-radius: var(--radius);
+  font-size: .9375rem; line-height: 1.3;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--field); font-weight: 600; }
+.chip-count { font-size: .8125rem; font-variant-numeric: tabular-nums; opacity: .75; }
+.filter-status { margin-inline-start: auto; color: var(--muted); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+
+.projects { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 4vw, 3.5rem); }
+.project { grid-column: 1 / -1; border-block-start: 2px solid var(--heading); padding-block-start: clamp(1.25rem, 2.5vw, 1.75rem); }
+.project-compact { grid-column: span 6; }
+.project-full { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(2rem, 5vw, 5rem); }
+.project-full .claims { margin-block-start: .35rem; }
+@media (max-width: 52rem) {
+  .project-compact { grid-column: 1 / -1; }
+  .project-full { grid-template-columns: minmax(0, 1fr); }
+  .project-full .claims { margin-block-start: clamp(1.5rem, 3vw, 2.25rem); }
+}
+/* Side by side, the two compact entries keep their rules level. */
+@media (min-width: 52.01rem) {
+  .project-compact .project-tagline { min-block-size: 3.6em; min-block-size: 2lh; }
+}
+
+.project-title { font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem); }
+.project-tagline { margin-block-start: .3rem; color: var(--muted); font-size: 1.125rem; max-inline-size: 42ch; }
+
+/* The flagship is the one dark block on the page. Shared parts inside it pick up
+   these tokens, so nothing below needs a second set of rules. */
+.project-flagship {
+  --ink: var(--on-block);
+  --heading: var(--on-block);
+  --muted: var(--on-block-muted);
+  --line: var(--block-line);
+  --control: var(--block-control);
+  --field: var(--block);
+  --signal: var(--block-signal);
+  background: var(--block); color: var(--ink);
+  border: 0; border-radius: var(--radius);
+  padding: clamp(1.5rem, 4.5vw, 3.5rem);
+}
+:root[data-theme="night"] .project-flagship { box-shadow: inset 0 3px 0 var(--signal); }
+.project-flagship .project-title { font-size: clamp(2.5rem, 1.6rem + 4vw, 4.5rem); }
+.project-flagship .project-tagline { font-size: clamp(1.125rem, 1rem + .6vw, 1.375rem); }
+.project-flagship .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+.project-flagship .btn-primary:hover { background: #fff; border-color: #fff; color: #0c0f12; }
+
+.spec {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  column-gap: clamp(1.5rem, 4vw, 3.5rem);
+  margin-block-start: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+.spec > div {
+  display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); column-gap: 1rem;
+  padding-block: .65rem; border-block-start: 1px solid var(--line);
+}
+.spec dt { color: var(--muted); font-size: .9375rem; }
+@media (max-width: 30rem) {
+  .spec > div, .facts > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* A claim: one CV statement the visitor can inspect, confirm or dismiss. */
+.claims { margin-block-start: clamp(1.5rem, 3vw, 2.25rem); }
+.claims-head, .claim-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text actions";
+  column-gap: clamp(1rem, 2.5vw, 2.5rem);
+}
+.claim-name { grid-area: name; }
+.claim-text { grid-area: text; }
+.claim-proof { grid-area: proof; }
+.claim-actions { grid-area: actions; }
+.claims-named .claim-row { grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) auto; grid-template-areas: "name text actions"; }
+.claims-proof .claims-head, .claims-proof .claim-row {
+  grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "name text proof actions";
+}
+.claims-proof .claims-head { grid-template-areas: none; }
+.project-compact .claim-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name actions" "text actions"; row-gap: .15rem; }
+.claims-head { padding-block-end: .55rem; padding-inline-start: calc(.9rem + 3px); color: var(--muted); font-size: .9375rem; }
+.claims-head span:last-child { inline-size: 7.35rem; }
+
+.claim {
+  border-block-start: 1px solid var(--line);
+  border-inline-start: 3px solid transparent;
+  padding-inline-start: .9rem;
+  transition: border-color .2s, background-color .2s;
+}
+.claim.is-confirmed { border-inline-start-color: var(--signal); }
+.claim.is-linked { border-inline-start-color: var(--signal); background: color-mix(in srgb, var(--signal) 10%, transparent); }
+.claim-row { row-gap: .6rem; padding-block: 1.1rem; align-items: start; }
+.claim-name { font-family: var(--font-text); font-size: 1rem; font-weight: 600; line-height: inherit; }
+.claim-text { max-inline-size: 46ch; }
+.claim-proof { max-inline-size: 26rem; }
+.claim.is-dismissed .claim-name { text-decoration: line-through; }
+.claim.is-dismissed .claim-name, .claim.is-dismissed .claim-text, .claim.is-dismissed .claim-proof { opacity: .6; }
+
+.claim-actions { display: flex; gap: .3rem; }
+.act {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  inline-size: 2.25rem; block-size: 2.25rem;
+  border: 1.5px solid var(--control); border-radius: var(--radius);
+  font-size: .875rem; font-weight: 600;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.act:hover { border-color: var(--ink); }
+.act-confirm[aria-pressed="true"] { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+.act-dismiss[aria-pressed="true"], .act-evidence[aria-expanded="true"] { background: var(--ink); border-color: var(--ink); color: var(--field); }
+.act-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.evidence { padding-block: 0 1.1rem; }
+.evidence-label { color: var(--muted); font-size: .875rem; margin-block-end: .3rem; }
+.evidence blockquote {
+  padding: .7rem .9rem; border-inline-start: 3px solid var(--signal);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-size: .9375rem; line-height: 1.6;
+}
+.evidence blockquote + blockquote { margin-block-start: .4rem; }
+.evidence mark, .tip mark, .audit mark { background: var(--signal); color: var(--on-signal); padding-inline: .2em; border-radius: var(--radius); font-weight: 600; }
+
+@media (max-width: 52rem) {
+  .claims-head { display: none; }
+  .claims .claim-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "text" "proof" "actions"; row-gap: .6rem; }
+  .claims:not(.claims-named) .claim-row { grid-template-areas: "text" "actions"; }
+  .claims-named:not(.claims-proof) .claim-row { grid-template-areas: "name" "text" "actions"; }
+  .claim-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; max-inline-size: 22rem; }
+  .act { inline-size: auto; block-size: 2.5rem; padding-inline: .3rem; font-size: .8125rem; }
+  .act-label { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
+}
+/* The narrowest phones: the three words alone, so none is cut. */
+@media (max-width: 23rem) { .act svg { display: none; } }
+
+.project-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-block-start: clamp(1.25rem, 3vw, 2rem); padding-block-start: 1.25rem; border-block-start: 1px solid var(--line); }
+.project-note { color: var(--muted); font-size: .9375rem; max-inline-size: 44ch; }
+
+/* ---- Evidence figures ---- */
+.fig-cap { margin-block-end: .7rem; color: var(--muted); font-size: .9375rem; }
+.fig-key { display: block; margin-block-start: .4rem; color: var(--muted); font-size: .875rem; }
+
+/* Meter list: each value is a ratio on the same 0–1 scale. */
+.meter { position: relative; padding-block-end: .8rem; }
+.meter dt { padding-inline-end: 4rem; font-size: .9375rem; line-height: 1.5; }
+.meter-value { position: absolute; inset-block-start: 0; inset-inline-end: 0; line-height: 1.5; }
+.meter-track, .meter-fill { display: block; border-start-end-radius: 4px; border-end-end-radius: 4px; }
+.meter-track { margin-block-start: .3rem; block-size: .75rem; background: var(--track); }
+.meter-fill { block-size: 100%; inline-size: calc(var(--v) * 100%); background: var(--signal); }
+.meter-context .meter-fill { background: var(--context); }
+.meter:hover .meter-fill { filter: brightness(1.12); }
+.meter-scale { display: flex; justify-content: space-between; margin-block-start: -.35rem; color: var(--muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+
+/* Unit strip: one square per test. */
+.units { display: flex; flex-wrap: wrap; gap: 4px; margin-block-end: .7rem; }
+.unit { inline-size: .875rem; block-size: .875rem; border-radius: 2px; background: var(--signal); }
+
+/* ==========================================================================
+   8. Skills
+   ========================================================================== */
+.skills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 3vw, 2.5rem); }
+.skill-group { border-block-start: 2px solid var(--heading); padding-block-start: 1rem; }
+.skill-group li { border-block-end: 1px solid var(--line); }
+.skill-group li:last-child { border-block-end: 0; }
+.skill { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; inline-size: 100%; padding-block: .3rem; }
+button.skill:hover, button.skill:focus-visible { background: color-mix(in srgb, var(--signal) 14%, transparent); }
+.skill-where { flex: none; color: var(--muted); font-size: .8125rem; }
+.skill-where::before { content: ""; display: inline-block; inline-size: .5rem; block-size: .5rem; margin-inline-end: .4rem; background: var(--signal); border-radius: 50%; }
+@media (max-width: 60rem) { .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 34rem) { .skills { grid-template-columns: minmax(0, 1fr); } }
+
+/* ==========================================================================
+   9. Background
+   ========================================================================== */
+.background { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: start; }
+@media (max-width: 60rem) { .background { grid-template-columns: minmax(0, 1fr); } }
+
+.timeline > li {
+  display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); column-gap: 1.5rem;
+  padding-block: 1.3rem .6rem; border-block-start: 1px solid var(--line);
+}
+.timeline > li:first-child { border-block-start: 2px solid var(--heading); }
+.time { color: var(--muted); font-size: .9375rem; padding-block-start: .1rem; }
+.entry-title { font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; line-height: 1.35; color: var(--heading); }
+html[lang="ar"] .entry-title { line-height: 1.6; }
+.entry-org { margin-block: .2rem .5rem; color: var(--muted); }
+.entry .claims { margin-block-start: .5rem; }
+.entry-note { padding-block: .7rem; border-block-start: 1px solid var(--line); padding-inline-start: calc(.9rem + 3px); color: var(--muted); }
+@media (max-width: 40rem) { .timeline > li { grid-template-columns: minmax(0, 1fr); row-gap: .3rem; } }
+
+.cert-group { padding-block: 1rem; border-block-start: 1px solid var(--line); }
+.cert-group:first-child { border-block-start: 2px solid var(--heading); }
+.cert-issuer { font-weight: 600; margin-block-end: .3rem; }
+.cert { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-block: .2rem; }
+.cert-when { flex: none; color: var(--muted); font-size: .9375rem; white-space: nowrap; }
+
+/* ==========================================================================
+   10. Contact and report
+   ========================================================================== */
+.contact { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem clamp(2rem, 5vw, 5rem); align-items: start; }
+@media (max-width: 60rem) { .contact { grid-template-columns: minmax(0, 1fr); } }
+
+.report-tally { color: var(--muted); margin-block-end: 1rem; font-variant-numeric: tabular-nums; }
+.report-draft {
+  padding: clamp(1rem, 2.5vw, 1.5rem); background: var(--panel);
+  border: 1px solid var(--line); border-inline-start: 3px solid var(--signal);
+}
+.report-draft p + p, .report-draft ol { margin-block-start: .6rem; }
+.report-draft ol { list-style: decimal; padding-inline-start: 1.4rem; }
+.report-draft li { padding-block: .25rem; }
+.report-draft li b { font-weight: 600; }
+.report-empty { color: var(--muted); }
+.report-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block-start: 1rem; }
+.mail-help { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-block-start: .9rem; color: var(--muted); font-size: .9375rem; }
+.report-check { margin-block-start: .8rem; color: var(--muted); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+
+.contact-rows > div {
+  display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; column-gap: 1rem;
+  min-block-size: 3.5rem; padding-block: .6rem; border-block-start: 1px solid var(--line);
+}
+.contact-rows > div:first-child { border-block-start: 2px solid var(--heading); }
+.contact-rows dt { color: var(--muted); font-size: .9375rem; }
+.contact-rows dd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.contact-email { font-family: var(--font-display); font-weight: 600; font-size: 1.0625rem; letter-spacing: -.01em; }
+@media (max-width: 30rem) { .contact-rows > div { grid-template-columns: minmax(0, 1fr); row-gap: .1rem; } }
+
+.site-footer { border-block-start: 1px solid var(--line); padding-block: 1.75rem; color: var(--muted); font-size: .9375rem; }
+.site-footer .container { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; }
+
+.noscript { padding-block: 3rem; }
+.noscript h1 { font-family: var(--font-display); color: var(--heading); margin-block-end: 1rem; }
+.noscript p + p { margin-block-start: .75rem; }
+
+/* ==========================================================================
+   11. The live layer: tracking frame, status bar, close-up, fact-check log
+   ========================================================================== */
+/* Tracking frame. One element; it moves to whatever the visitor points at. */
+.tracker {
+  position: absolute; top: 0; left: 0; z-index: 15; pointer-events: none;
+  inline-size: 0; block-size: 0;
+  transition: transform .24s var(--ease), width .24s var(--ease), height .24s var(--ease);
+}
+.tracker.is-acquiring { transition-duration: .75s; }
+.tracker-corner { position: absolute; inline-size: 14px; block-size: 14px; border: 2px solid var(--signal); }
+.tracker-corner:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+.tracker-corner:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+.tracker-corner:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+.tracker-corner:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+/* The motion field: a canvas fixed behind the whole page. It takes the large
+   viewport height so a phone's address bar sliding away never resizes it. */
+.field {
+  position: fixed; inset-block-start: 0; inset-inline-start: 0; z-index: -1;
+  inline-size: 100%; block-size: 100vh; block-size: 100lvh;
+  pointer-events: none;
+}
+.tracker-tag {
+  position: absolute; inset-block-start: -.6rem; inset-inline-start: 1.375rem;
+  padding: 0 .4rem; border-radius: var(--radius);
+  background: var(--signal); color: var(--on-signal);
+  font-size: .6875rem; font-weight: 600; line-height: 1.65; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+/* The label never sits on someone else's text. A claim has room inside its own
+   top edge; a skill row has none, so there the status bar alone names it. */
+.tracker[data-kind="claim"] .tracker-tag { inset-block-start: 1px; }
+.tracker[data-kind="skill"] .tracker-tag { display: none; }
+
+/* Status bar. */
+.hud {
+  --ink: var(--on-block); --muted: var(--on-block-muted); --line: var(--block-line); --signal: var(--block-signal);
+  position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  block-size: var(--hud);
+  background: var(--block); color: var(--ink);
+  border-block-start: 1px solid var(--line);
+}
+.hud-cell {
+  display: flex; flex-direction: column; justify-content: center; gap: .05rem;
+  min-inline-size: 0; padding-inline: clamp(.6rem, 2vw, 1.5rem);
+  border-inline-end: 1px solid var(--line);
+  line-height: 1.25;
+  transition: background-color .15s;
+}
+.hud-cell:last-child { border-inline-end: 0; }
+.hud-cell:hover { background: rgba(255, 255, 255, .08); }
+.hud-cell:focus-visible { outline-offset: -3px; }
+.hud-label { color: var(--muted); font-size: .6875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-value { font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-value i { font-style: normal; color: var(--signal); }
+.hud-cell.is-alert .hud-value, .hud-cell.is-alert .hud-value i { color: #ff7a70; }
+@media (max-width: 40rem) { .hud-score { display: none; } }
+/* Phones: every reading must fit its cell. English names run longer than Arabic
+   ones ("certificate 04"), so in English the tracking cell takes a wider share. */
+@media (max-width: 30rem) {
+  .hud-cell { padding-inline: .5rem; }
+  html[lang="en"] .hud { grid-template-columns: minmax(0, 1.4fr) minmax(0, .95fr) minmax(0, .95fr) minmax(0, 1.1fr); }
+}
+@media (max-width: 22.5rem) { .hud-value { font-size: .8125rem; } }
+
+/* Evidence close-up for a single number. */
+.tip {
+  position: fixed; z-index: 40; max-inline-size: min(26rem, calc(100vw - 1.5rem));
+  padding: .7rem .85rem; border-radius: var(--radius);
+  background: #0c0f12; color: #f2f4f6;
+  font-size: .875rem; line-height: 1.55; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .18);
+}
+.tip mark { background: #ff6b2c; color: #0c0f12; }
+.tip-label { display: block; color: #a9b2bb; font-size: .75rem; margin-block-end: .2rem; }
+.tip q, .audit q { quotes: none; display: block; }
+
+/* Fact-check log. */
+.audit {
+  inline-size: min(46rem, calc(100vw - 2rem)); max-block-size: min(40rem, calc(100vh - 6rem));
+  padding: 0; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--panel); color: var(--ink);
+}
+.audit::backdrop { background: rgba(8, 10, 13, .6); }
+.audit-head { position: sticky; inset-block-start: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; background: var(--panel); border-block-end: 1px solid var(--line); }
+.audit-title { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; }
+.audit-body { padding: 1rem 1.25rem 1.5rem; }
+.audit-summary { font-weight: 600; font-variant-numeric: tabular-nums; }
+.audit-note { margin-block: .4rem 1rem; color: var(--muted); font-size: .9375rem; }
+.audit-item { padding-block: .8rem; border-block-start: 1px solid var(--line); }
+.audit-item q { font-size: .9375rem; }
+.audit-found { margin-block-start: .35rem; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.audit-item.is-bad .audit-found { color: var(--warn); font-weight: 600; }
+
+/* ==========================================================================
+   12. Detail levels
+   A rule-based agent reads scroll speed and picks one of three, for as long as
+   the page is moving fast. Numbers and headings always stay sharp; .k2 is a
+   key line, .k3 is secondary. At rest the page is always at full detail.
+   ========================================================================== */
+.k2, .k3 { transition: color .25s var(--ease); }
+html[data-detail="key"] .k3 { color: color-mix(in srgb, currentColor 34%, transparent); }
+html[data-detail="head"] .k3 { color: color-mix(in srgb, currentColor 18%, transparent); }
+html[data-detail="head"] .k2 { color: color-mix(in srgb, currentColor 46%, transparent); }
+
+/* ==========================================================================
+   13. Motion
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .meters[data-reveal] .meter-fill { inline-size: 0; }
+  .meters[data-reveal].is-in .meter-fill { inline-size: calc(var(--v) * 100%); transition: inline-size .9s var(--ease); }
+  .meters[data-reveal].is-in .meter:nth-child(2) .meter-fill { transition-delay: .12s; }
+  .meters[data-reveal].is-in .meter:nth-child(3) .meter-fill { transition-delay: .24s; }
+
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
+  ::view-transition-group(name-latin), ::view-transition-group(name-arabic) { animation-duration: .5s; animation-timing-function: var(--ease); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* ==========================================================================
+   14. Forced colours and print
+   ========================================================================== */
+@media (forced-colors: active) {
+  .field { display: none; }
+  .meter-track, .unit, .chip, .btn, .act { border: 1px solid CanvasText; }
+  .meter-fill { background: CanvasText; forced-color-adjust: none; }
+  .tracker-corner { border-color: Highlight; }
+  .chip[aria-pressed="true"], .act[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+}
+@media print {
+  :root, :root[data-theme="night"] {
+    --field: #fff; --panel: #fff; --ink: #000; --heading: #000; --muted: #444; --line: #bbb; --control: #666; --signal: #000; --on-signal: #fff;
+  }
+  body { padding-block-end: 0; }
+  .field, .site-header, .hud, .tracker, .tip, .filter, .actions, .np-hint, .btn, .claim-actions, .claims-head span:last-child, .how, .report-actions, .site-footer a { display: none !important; }
+  .project-flagship { --ink: #000; --heading: #000; --muted: #444; --line: #bbb; --track: #e6e6e6; --context: #999; --signal: #000; background: none; border: 1.5px solid #000; }
+  .fig { background: none; }
+  .meter-fill, .unit { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .np-secondary { color: #777; }
+  .project, .timeline > li, .cert-group { break-inside: avoid; }
+  html[data-detail] .k2, html[data-detail] .k3 { color: inherit; }
+}
+</style>
+</head>
+
+<body>
+<canvas class="field" id="field" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header"><div class="container site-bar" id="site-header"></div></header>
+<main id="main"></main>
+<footer class="site-footer"><div class="container" id="site-footer"></div></footer>
+
+<section class="hud" id="hud"></section>
+<dialog class="audit" id="audit"></dialog>
+<p class="sr-only" id="live" role="status" aria-live="polite"></p>
+
+<noscript>
+  <div class="container noscript">
+    <h1>Osama Hurubi | <span lang="ar" dir="rtl">أسامه هروبي</span></h1>
+    <p>AI Engineer, Computer Vision &amp; Machine Learning. Riyadh, Saudi Arabia.</p>
+    <p>The full portfolio needs JavaScript. You can still reach me:
+      <a href="mailto:ohh9765@gmail.com">ohh9765@gmail.com</a>,
+      <a href="https://linkedin.com/in/osama-hurubi">LinkedIn</a>,
+      <a href="https://github.com/OMH-sa">GitHub</a>,
+      <a href="Osama_Hurubi_CV.pdf">CV (PDF)</a>.</p>
+  </div>
+</noscript>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ========================================================================
+     SETTINGS
+     ======================================================================== */
+  const SETTINGS = {
+    email: "ohh9765@gmail.com",
+    phone: "+966 55 904 4360",
+    showPhone: false,                    // true adds a phone row (with copy) to Contact
+    cvFile: "Osama_Hurubi_CV.pdf",       // file next to this page; "" hides the CV buttons
+    linkedin: "https://linkedin.com/in/osama-hurubi",
+    github: "https://github.com/OMH-sa",
+    tracking: true,                      // the tracking frame is on when a visitor arrives
+    field: true,                         // the motion field behind the page; false leaves the background plain
+    /* The detail agent. Scroll speed becomes a motion score from 0 to 1, and
+       these rules turn the score into one of three detail levels. Visitors who
+       ask their device for reduced motion always start with it off. */
+    agent: { on: true, fullBelow: 0.18, keyBelow: 0.5, topSpeed: 6 /* px per ms that scores 1.0 */ },
+  };
+
+  /* ========================================================================
+     CV
+     The CV, line by line, exactly as written. The page checks itself against
+     these lines: every number shown in the content must appear in the line it
+     cites, or the status bar reports it as invented. When the CV changes,
+     change it here first.
+     ======================================================================== */
+  const CV = {
+    headline:           "AI Engineer | Computer Vision & Machine Learning",
+    location:           "Riyadh, Saudi Arabia · Saudi National",
+    summary:            "AI Engineer with a B.Sc. in Computer Science (AI Track) and 200 hours of AI engineering training (Olo Academy × MCIT).",
+    focus:              "Experienced in object detection and tracking, data pipelines, model evaluation, and LLM applications.",
+    certificates:       "Holds 8 certificates in AI, data, and generative AI.",
+    mirqab:             "Mirqab: AI Early-Warning System for UAV Threats | AIEP Capstone (team of 4) | Oct – Nov 2026",
+    mirqab_access:      "Private project · demo available on request",
+    mirqab_detect:      "Detects and tracks drones in images, video, and live feeds (AP50 0.874 vs 0.117 baseline; 0.803 on 6 unseen types).",
+    mirqab_report:      "Writes fact-checked incident reports with an offline RAG pipeline (0 invented numbers in 12 tests).",
+    mirqab_alerts:      "Raises threat alerts with evidence close-ups; an operator confirms or dismisses each incident.",
+    mirqab_platform:    "Includes an Arabic/English web platform with an operations dashboard, an incident log, and face blurring.",
+    caisra:             "CAISRA: Content-Aware Intelligent Stream Routing Agent | Personal Project | May 2026",
+    caisra_stack:       "Python · OpenCV · YOLOv8 · scikit-learn · pandas | github.com/OMH-sa/CAISRA",
+    caisra_focus:       "Keeps only the detected person sharp in a live webcam feed during simulated network drops.",
+    caisra_agent:       "Chooses 1 of 3 actions with a rule-based agent, using YOLOv8-Nano person detection and optical-flow motion scores.",
+    caisra_outage:      "Flags network outages with an Isolation Forest on 1,000 seconds of simulated ping, jitter, and packet-loss data.",
+    veluna:             "VELUNA: Floating Dining Reservation Platform | KANZ AI Hackathon, Individual Project | Jul 2026",
+    veluna_work:        "Directed Replit's AI agent to build a full-stack booking platform; earned a Gold AI Judge Rating (KANZ-ADV-5211).",
+    mitras:             "MITRAS: Intelligent Intrusion Detection System Using Machine Learning | Graduation Project | Feb 2025 – Jan 2026",
+    mitras_role:        "Wrote the problem statement, goals, and requirements in a 4-member team; designed level 0–1 data flow diagrams.",
+    mitras_recognition: "Cited in a faculty recommendation as one of the department's best projects.",
+    moh:                "IT Cooperative Trainee (Rotational) | Ministry of Health | Riyadh, Saudi Arabia | Jun 2025 – Aug 2025",
+    moh_rotation:       "Rotated through 7 IT teams: Command Center, Technical Support, Network, Operations, Cloud, Backup, and Storage.",
+    moh_tickets:        "Handled ITSM and HIS service tickets, providing remote support and escalating specialized issues.",
+    moh_monitoring:     "Monitored networks (SolarWinds) and hospital circuits; managed Active Directory and Exchange accounts.",
+    aiep:               "AI Engineering Bootcamp (AIEP) | Olo Academy, in partnership with MCIT (Sayfak Zaki Initiative) | Sep – Nov 2026",
+    aiep_program:       "8-week, in-person program in Abha (200 hours): ML, deep learning, computer vision, NLP and LLMs, speech, deployment, and MLOps.",
+    aiep_selected:      "Selected from 5,000+ applicants for 50 seats.",
+    aiep_certificate:   "Certificate ID: 2C43843F.",
+    degree:             "B.Sc. in Computer Science (Artificial Intelligence Track) | Jazan University | Jazan, Saudi Arabia | Jan 2026",
+    gpa:                "GPA 4.06 / 5.00 (Very Good)",
+    cert_ibm:           "IBM SkillsBuild: Introduction to Large Language Models (Jan 2026) · Data Fundamentals (Feb 2026)",
+    cert_tuwaiq:        "Tuwaiq Academy: Tableau Data Analysis and Visualization (Aug 2026)",
+    cert_sdaia:         "SDAIA Hands-on Workshops: Data Agents · Generative AI · ML & Deep Learning · Time Series Forecasting (Jan 2026)",
+    languages:          "Languages: Arabic (Native) · English (Professional Working Proficiency)",
+  };
+
+  /* ========================================================================
+     CONTENT
+     L("English", "العربية", ...cv line keys).
+     Cite the CV line for any string that contains a number.
+     In Arabic text, wrap Latin terms in [[double brackets]] so they stay
+     left-to-right and never break across lines.
+     ======================================================================== */
+  const L = (en, ar, ...src) => ({ en, ar, src });
+
+  const META = {
+    title: L(
+      "Osama Hurubi | AI Engineer, Computer Vision & Machine Learning",
+      "أسامه هروبي | مهندس ذكاء اصطناعي، الرؤية الحاسوبية وتعلّم الآلة"
+    ),
+    description: L(
+      "Portfolio of Osama Hurubi, an AI engineer in Riyadh working on object detection and tracking, data pipelines, model evaluation, and LLM applications.",
+      "الملف المهني لأسامه هروبي، مهندس ذكاء اصطناعي في الرياض يعمل على كشف الأجسام وتتبّعها، وخطوط معالجة البيانات، وتقييم النماذج، وتطبيقات النماذج اللغوية الكبيرة."
+    ),
+  };
+
+  const PROFILE = {
+    name: { en: "Osama Hurubi", ar: "أسامه هروبي" },
+    firstName: { en: "Osama", ar: "أسامه" },
+    role: L(
+      "AI Engineer, Computer Vision & Machine Learning",
+      "مهندس ذكاء اصطناعي، الرؤية الحاسوبية وتعلّم الآلة"
+    ),
+    lead: L(
+      "AI engineer with a B.Sc. in Computer Science (AI track) and 200 hours of AI engineering training. I work on object detection and tracking, data pipelines, model evaluation, and LLM applications.",
+      "مهندس ذكاء اصطناعي، حاصل على بكالوريوس علوم الحاسب (مسار الذكاء الاصطناعي) و200 ساعة تدريبية في هندسة الذكاء الاصطناعي. أعمل على كشف الأجسام وتتبّعها، وخطوط معالجة البيانات، وتقييم النماذج، وتطبيقات النماذج اللغوية الكبيرة.",
+      "summary", "focus"
+    ),
+    location: L("Riyadh, Saudi Arabia", "الرياض، المملكة العربية السعودية"),
+    nationality: L("Saudi national", "سعودي الجنسية"),
+    facts: [
+      { label: L("Based in", "المقر"), value: L("Riyadh, Saudi Arabia", "الرياض، المملكة العربية السعودية") },
+      {
+        label: L("Degree", "المؤهل"),
+        value: L("B.Sc. in Computer Science, AI track", "بكالوريوس علوم الحاسب، مسار الذكاء الاصطناعي"),
+        detail: L("Jazan University, Jan 2026", "جامعة جازان، يناير 2026", "degree"),
+      },
+      {
+        label: L("Training", "التدريب"),
+        value: L("AI Engineering Bootcamp (AIEP), 200 hours", "معسكر هندسة الذكاء الاصطناعي ([[AIEP]])، 200 ساعة", "aiep_program"),
+        detail: L("Olo Academy with MCIT, Sep – Nov 2026", "أكاديمية علو مع وزارة الاتصالات وتقنية المعلومات، سبتمبر – نوفمبر 2026", "aiep"),
+      },
+      {
+        label: L("Languages", "اللغات"),
+        value: L("Arabic (native), English (professional working proficiency)", "العربية (اللغة الأم)، الإنجليزية (إجادة مهنية)"),
+      },
+    ],
+  };
+
+  /* Project areas double as the filter. Order here is the order of the buttons. */
+  const AREAS = {
+    cv:  L("Computer vision", "الرؤية الحاسوبية"),
+    llm: L("LLMs and RAG", "النماذج اللغوية و[[RAG]]"),
+    ml:  L("Machine learning", "تعلّم الآلة"),
+    web: L("Web platforms", "منصّات الويب"),
+  };
+
+  /* A claim is one statement from the CV that a visitor can inspect, confirm or dismiss.
+       { id, name?, text, src: [cv keys], proof? }
+     proof is optional:
+       { type: "meters", summary, rows: [{ label, value, context? }] }
+       { type: "units",  count, text, key }
+       { type: "note",   text }                                                       */
+  const PROJECTS = [
+    {
+      id: "mirqab",
+      layout: "flagship",
+      title: L("Mirqab", "مرقاب"),
+      tagline: L("AI early-warning system for UAV threats", "نظام إنذار مبكر بالذكاء الاصطناعي لتهديدات الطائرات المسيّرة"),
+      areas: ["cv", "llm", "web"],
+      spec: [
+        { key: "context", value: L("AIEP capstone, team of 4", "مشروع تخرّج معسكر [[AIEP]]، فريق من 4", "mirqab") },
+        { key: "period", value: L("Oct – Nov 2026", "أكتوبر – نوفمبر 2026", "mirqab") },
+        { key: "access", value: L("Private project. Demo available on request.", "مشروع خاص. العرض التجريبي متاح عند الطلب.") },
+      ],
+      claims: [
+        {
+          id: "mirqab-detect",
+          name: L("Detection and tracking", "الكشف والتتبّع"),
+          text: L("Detects and tracks drones in images, video, and live feeds.", "يكشف الطائرات المسيّرة ويتتبّعها في الصور والفيديو والبث المباشر."),
+          src: ["mirqab_detect"],
+          proof: {
+            type: "meters",
+            summary: L("AP50 0.874 vs 0.117 baseline; 0.803 on 6 unseen types.", "[[AP50]] بقيمة 0.874 مقابل 0.117 لخط الأساس، و0.803 على 6 أنواع لم يسبق رؤيتها."),
+            rows: [
+              { label: L("Baseline", "خط الأساس"), value: 0.117, context: true },
+              { label: L("Mirqab", "مرقاب"), value: 0.874 },
+              { label: L("Mirqab, on 6 unseen types", "مرقاب، على 6 أنواع لم يسبق رؤيتها"), value: 0.803 },
+            ],
+          },
+        },
+        {
+          id: "mirqab-report",
+          name: L("Incident reports", "تقارير الحوادث"),
+          text: L("Writes fact-checked incident reports with an offline RAG pipeline.", "يكتب تقارير حوادث مدقَّقة الوقائع عبر مسار [[RAG]] يعمل دون اتصال."),
+          src: ["mirqab_report"],
+          proof: {
+            type: "units",
+            count: 12,
+            text: L("0 invented numbers in 12 tests", "0 أرقام مختلَقة في 12 اختبارًا"),
+            key: L("One square per test.", "كل مربّع يمثّل اختبارًا واحدًا."),
+          },
+        },
+        {
+          id: "mirqab-alerts",
+          name: L("Alerts and review", "التنبيهات والمراجعة"),
+          text: L("Raises threat alerts with evidence close-ups.", "يُصدر تنبيهات تهديد مرفقة بلقطات مقرّبة للأدلة."),
+          src: ["mirqab_alerts"],
+          proof: { type: "note", text: L("An operator confirms or dismisses each incident.", "يؤكّد المشغّل كل حادثة أو يستبعدها.") },
+        },
+        {
+          id: "mirqab-platform",
+          name: L("Platform", "المنصّة"),
+          text: L("Arabic/English web platform with an operations dashboard and an incident log.", "منصّة ويب بالعربية والإنجليزية تضم لوحة معلومات للعمليات وسجلًّا للحوادث."),
+          src: ["mirqab_platform"],
+          proof: { type: "note", text: L("Includes face blurring.", "تتضمن طمس الوجوه.") },
+        },
+      ],
+      note: L("Private project. This page shows only what my CV states.", "مشروع خاص. تعرض هذه الصفحة ما ورد في سيرتي الذاتية فقط."),
+      request: {
+        label: L("Request the demo", "طلب العرض التجريبي"),
+        subject: L("Mirqab demo request", "طلب عرض تجريبي لمشروع مرقاب"),
+      },
+    },
+    {
+      id: "caisra",
+      layout: "full",
+      title: L("CAISRA", "CAISRA"),
+      tagline: L("Content-Aware Intelligent Stream Routing Agent", "وكيل ذكي مدرك للمحتوى لتوجيه البث"),
+      areas: ["cv", "ml"],
+      spec: [
+        { key: "context", value: L("Personal project", "مشروع شخصي") },
+        { key: "period", value: L("May 2026", "مايو 2026", "caisra") },
+        { key: "stack", value: "Python, OpenCV, YOLOv8, scikit-learn, pandas" },
+        { key: "code", link: { href: "https://github.com/OMH-sa/CAISRA", text: "github.com/OMH-sa/CAISRA" } },
+      ],
+      claims: [
+        {
+          id: "caisra-focus",
+          name: L("Person focus", "إبراز الشخص"),
+          text: L("Keeps only the detected person sharp in a live webcam feed during simulated network drops.", "يُبقي الشخص المكتشَف وحده واضحًا في بث مباشر من كاميرا الويب أثناء انقطاعات الشبكة المُحاكاة."),
+          src: ["caisra_focus"],
+        },
+        {
+          id: "caisra-agent",
+          name: L("Decision agent", "وكيل القرار"),
+          text: L("A rule-based agent chooses 1 of 3 actions, using [[YOLOv8-Nano]] person detection and optical-flow motion scores.", "وكيل قائم على القواعد يختار إجراءً واحدًا من 3، اعتمادًا على كشف الأشخاص بنموذج [[YOLOv8-Nano]] ودرجات الحركة المستخلصة من التدفق البصري."),
+          src: ["caisra_agent"],
+        },
+        {
+          id: "caisra-outage",
+          name: L("Outage detection", "كشف الانقطاعات"),
+          text: L("Flags network outages with an Isolation Forest on 1,000 seconds of simulated ping, jitter, and packet-loss data.", "يرصد انقطاعات الشبكة بخوارزمية [[Isolation Forest]] على 1,000 ثانية من بيانات مُحاكاة لزمن الاستجابة ([[ping]]) والتذبذب ([[jitter]]) وفقدان الحزم."),
+          src: ["caisra_outage"],
+        },
+      ],
+    },
+    {
+      id: "veluna",
+      layout: "compact",
+      title: L("VELUNA", "VELUNA"),
+      tagline: L("Floating dining reservation platform", "منصّة حجز لتجارب الطعام العائمة"),
+      areas: ["web"],
+      spec: [
+        { key: "context", value: L("KANZ AI Hackathon, individual project", "هاكاثون [[KANZ AI]]، مشروع فردي") },
+        { key: "period", value: L("Jul 2026", "يوليو 2026", "veluna") },
+      ],
+      claims: [
+        {
+          id: "veluna-build",
+          name: L("My part", "دوري"),
+          text: L("Directed Replit's AI agent to build a full-stack booking platform.", "وجّهتُ وكيل الذكاء الاصطناعي في [[Replit]] لبناء منصّة حجز متكاملة ([[full-stack]])."),
+          src: ["veluna_work"],
+        },
+        {
+          id: "veluna-rating",
+          name: L("Result", "النتيجة"),
+          text: L("Earned a Gold AI Judge Rating ([[KANZ-ADV-5211]]).", "تقييم ذهبي من محكّم الذكاء الاصطناعي ([[KANZ-ADV-5211]])."),
+          src: ["veluna_work"],
+        },
+      ],
+    },
+    {
+      id: "mitras",
+      layout: "compact",
+      title: L("MITRAS", "MITRAS"),
+      tagline: L("Intelligent intrusion detection system using machine learning", "نظام ذكي لكشف التسلل باستخدام تعلّم الآلة"),
+      areas: ["ml"],
+      spec: [
+        { key: "context", value: L("Graduation project, 4-member team", "مشروع التخرّج، فريق من 4 أعضاء", "mitras_role") },
+        { key: "period", value: L("Feb 2025 – Jan 2026", "فبراير 2025 – يناير 2026", "mitras") },
+      ],
+      claims: [
+        {
+          id: "mitras-role",
+          name: L("My part", "دوري"),
+          text: L("Wrote the problem statement, goals, and requirements; designed level 0–1 data flow diagrams.", "كتبتُ بيان المشكلة والأهداف والمتطلبات، وصمّمتُ مخططات تدفق البيانات للمستويين 0 و1."),
+          src: ["mitras_role"],
+        },
+        {
+          id: "mitras-recognition",
+          name: L("Recognition", "التقدير"),
+          text: L("Cited in a faculty recommendation as one of the department's best projects.", "ورد ذكره في توصية من هيئة التدريس بوصفه أحد أفضل مشاريع القسم."),
+          src: ["mitras_recognition"],
+        },
+      ],
+    },
+  ];
+
+  /* A skill may point at the claims or projects where the CV names the tool or
+     reports the result: S(label, ...ids). Skills without a pointer stay plain text. */
+  const S = (label, ...links) => ({ label, links });
+  const SKILLS = [
+    {
+      group: L("Programming & Data", "البرمجة والبيانات"),
+      items: [
+        S("Python", "caisra"), S("pandas", "caisra"), S("NumPy"), S("SQL"),
+        S(L("EDA", "التحليل الاستكشافي للبيانات ([[EDA]])")),
+        S(L("Data cleaning", "تنظيف البيانات")),
+        S(L("Data annotation (CVAT)", "توسيم البيانات ([[CVAT]])")),
+        S("Git"),
+      ],
+    },
+    {
+      group: L("Computer Vision", "الرؤية الحاسوبية"),
+      items: [
+        S("OpenCV", "caisra"),
+        S("YOLO (YOLOv8, YOLO11)", "caisra-agent"),
+        S(L("Object detection", "كشف الأجسام"), "mirqab-detect", "caisra-agent"),
+        S(L("Object tracking", "تتبّع الأجسام"), "mirqab-detect"),
+      ],
+    },
+    {
+      group: L("ML & Deep Learning", "تعلّم الآلة والتعلّم العميق"),
+      items: [
+        S("scikit-learn", "caisra"),
+        S(L("PyTorch (basics)", "[[PyTorch]] (أساسيات)")),
+        S(L("Deep learning", "التعلّم العميق")),
+        S(L("Fine-tuning", "الضبط الدقيق ([[Fine-tuning]])")),
+        S(L("Model evaluation", "تقييم النماذج"), "mirqab-detect"),
+        S(L("Error analysis", "تحليل الأخطاء")),
+      ],
+    },
+    {
+      group: L("LLMs & Deployment", "النماذج اللغوية الكبيرة والنشر"),
+      items: [
+        S("Hugging Face"),
+        S(L("Ollama (local LLMs)", "[[Ollama]] (نماذج لغوية محلية)")),
+        S(L("Prompt engineering", "هندسة الأوامر ([[Prompt engineering]])")),
+        S(L("LLM evaluation", "تقييم النماذج اللغوية الكبيرة"), "mirqab-report"),
+        S(L("Agentic AI", "وكلاء الذكاء الاصطناعي ([[Agentic AI]])")),
+        S("FastAPI"),
+      ],
+    },
+  ];
+
+  /* Newest first. */
+  const TIMELINE = [
+    {
+      id: "aiep",
+      when: L("Sep – Nov 2026", "سبتمبر – نوفمبر 2026", "aiep"),
+      title: L("AI Engineering Bootcamp (AIEP)", "معسكر هندسة الذكاء الاصطناعي ([[AIEP]])"),
+      org: L(
+        "Olo Academy, in partnership with MCIT (Sayfak Zaki Initiative)",
+        "أكاديمية علو، بالشراكة مع وزارة الاتصالات وتقنية المعلومات (مبادرة صيفك ذكي)"
+      ),
+      claims: [
+        {
+          id: "aiep-program",
+          text: L(
+            "8-week, in-person program in Abha (200 hours): ML, deep learning, computer vision, NLP and LLMs, speech, deployment, and MLOps.",
+            "برنامج حضوري في أبها لمدة 8 أسابيع (200 ساعة): تعلّم الآلة، التعلّم العميق، الرؤية الحاسوبية، معالجة اللغات الطبيعية والنماذج اللغوية الكبيرة، معالجة الكلام، النشر، و[[MLOps]]."
+          ),
+          src: ["aiep_program"],
+        },
+        {
+          id: "aiep-selected",
+          text: L("Selected from 5,000+ applicants for 50 seats.", "قُبلتُ ضمن 50 مقعدًا من بين أكثر من 5,000 متقدّم."),
+          src: ["aiep_selected"],
+        },
+      ],
+      note: L("Certificate ID: [[2C43843F]]", "رقم الشهادة: [[2C43843F]]"),
+    },
+    {
+      id: "degree",
+      when: L("Jan 2026", "يناير 2026", "degree"),
+      title: L("B.Sc. in Computer Science (Artificial Intelligence Track)", "بكالوريوس علوم الحاسب (مسار الذكاء الاصطناعي)"),
+      org: L("Jazan University, Jazan, Saudi Arabia", "جامعة جازان، جازان، المملكة العربية السعودية"),
+      claims: [
+        { id: "degree-gpa", text: L("GPA 4.06 / 5.00 (Very Good)", "المعدل التراكمي 4.06 من 5.00 (جيد جدًا)"), src: ["gpa"] },
+      ],
+    },
+    {
+      id: "moh",
+      when: L("Jun – Aug 2025", "يونيو – أغسطس 2025", "moh"),
+      title: L("IT Cooperative Trainee (Rotational)", "متدرب تعاوني في تقنية المعلومات (تدوير بين الفرق)"),
+      org: L("Ministry of Health, Riyadh, Saudi Arabia", "وزارة الصحة، الرياض، المملكة العربية السعودية"),
+      claims: [
+        {
+          id: "moh-rotation",
+          text: L(
+            "Rotated through 7 IT teams: Command Center, Technical Support, Network, Operations, Cloud, Backup, and Storage.",
+            "تنقّلتُ بين 7 فرق تقنية: مركز القيادة، الدعم الفني، الشبكات، العمليات، السحابة، النسخ الاحتياطي، والتخزين."
+          ),
+          src: ["moh_rotation"],
+        },
+        {
+          id: "moh-tickets",
+          text: L(
+            "Handled ITSM and HIS service tickets, providing remote support and escalating specialized issues.",
+            "عالجتُ تذاكر خدمات [[ITSM]] و[[HIS]]، مع تقديم الدعم عن بُعد وتصعيد الحالات المتخصصة."
+          ),
+          src: ["moh_tickets"],
+        },
+        {
+          id: "moh-monitoring",
+          text: L(
+            "Monitored networks (SolarWinds) and hospital circuits; managed Active Directory and Exchange accounts.",
+            "راقبتُ الشبكات ([[SolarWinds]]) ودوائر ربط المستشفيات، وأدرتُ حسابات [[Active Directory]] و[[Exchange]]."
+          ),
+          src: ["moh_monitoring"],
+        },
+      ],
+    },
+  ];
+
+  /* The count beside "Certificates" is computed from this list and then checked
+     against the CV line that states it. */
+  const CERTIFICATES = [
+    {
+      issuer: L("IBM SkillsBuild", "[[IBM SkillsBuild]]"),
+      items: [
+        { title: L("Introduction to Large Language Models", "مقدمة في النماذج اللغوية الكبيرة"), when: L("Jan 2026", "يناير 2026", "cert_ibm") },
+        { title: L("Data Fundamentals", "أساسيات البيانات"), when: L("Feb 2026", "فبراير 2026", "cert_ibm") },
+      ],
+    },
+    {
+      issuer: L("Tuwaiq Academy", "أكاديمية طويق"),
+      items: [
+        { title: L("Tableau Data Analysis and Visualization", "تحليل البيانات وتصويرها باستخدام [[Tableau]]"), when: L("Aug 2026", "أغسطس 2026", "cert_tuwaiq") },
+      ],
+    },
+    {
+      issuer: L("SDAIA hands-on workshops", "سدايا، ورش عمل تطبيقية"),
+      items: [
+        { title: L("Data Agents", "وكلاء البيانات"), when: L("Jan 2026", "يناير 2026", "cert_sdaia") },
+        { title: L("Generative AI", "الذكاء الاصطناعي التوليدي"), when: L("Jan 2026", "يناير 2026", "cert_sdaia") },
+        { title: L("ML & Deep Learning", "تعلّم الآلة والتعلّم العميق"), when: L("Jan 2026", "يناير 2026", "cert_sdaia") },
+        { title: L("Time Series Forecasting", "التنبؤ بالسلاسل الزمنية"), when: L("Jan 2026", "يناير 2026", "cert_sdaia") },
+      ],
+    },
+    {
+      issuer: L("Olo Academy with MCIT", "أكاديمية علو مع وزارة الاتصالات وتقنية المعلومات"),
+      items: [
+        { title: L("AI Engineering Bootcamp (AIEP)", "معسكر هندسة الذكاء الاصطناعي ([[AIEP]])"), when: L("ID [[2C43843F]]", "رقم [[2C43843F]]") },
+      ],
+    },
+  ];
+
+  /* The four behaviours. Each borrows one idea from a claim above and quotes it. */
+  const BEHAVIOURS = [
+    { id: "track",  action: "track",  name: L("It tracks", "تتتبّع"),                    quote: "mirqab-detect", from: "mirqab" },
+    { id: "check",  action: "audit",  name: L("It checks its numbers", "تدقّق أرقامها"), quote: "mirqab-report", proof: true, from: "mirqab" },
+    { id: "review", action: "begin",  name: L("You make the call", "القرار لك"),          quote: "mirqab-alerts", proof: true, from: "mirqab" },
+    { id: "adapt",  action: "detail", name: L("It adapts", "تتكيّف"),                     quote: "caisra-agent",  from: "caisra" },
+  ];
+
+  /* ========================================================================
+     INTERFACE TEXT
+     ======================================================================== */
+  const UI = {
+    skip: L("Skip to content", "تخطَّ إلى المحتوى"),
+    nav: {
+      label: L("Sections", "الأقسام"),
+      projects: L("Projects", "المشاريع"),
+      skills: L("Skills", "المهارات"),
+      background: L("Background", "المسيرة"),
+      contact: L("Contact", "التواصل"),
+    },
+    menu: L("Menu", "القائمة"),
+    /* Language controls are written in the language they switch to. */
+    otherLang: { en: "العربية", ar: "English" },
+    readIn: { en: "اقرأ بالعربية", ar: "Read in English" },
+    cv: L("Download CV", "تحميل السيرة الذاتية"),
+    begin: L("Review the projects", "راجِع المشاريع"),
+    copyEmail: L("Copy email", "نسخ البريد الإلكتروني"),
+    emailCopied: L("Email copied", "تم نسخ البريد"),
+    mailHelp: L("No mail app opened? Write to", "لم يُفتح تطبيق البريد؟ راسلني على"),
+    copy: L("Copy", "نسخ"),
+    copied: L("Copied", "تم النسخ"),
+    copyFailed: L("Copy failed. Select the text and copy it by hand.", "تعذّر النسخ. حدِّد النص وانسخه يدويًا."),
+    profiles: L("Profiles", "الحسابات"),
+
+    how: L("This page works the way my systems do.", "هذه الصفحة تعمل بالطريقة التي تعمل بها أنظمتي."),
+    from: L("From {project}", "من {project}"),
+    /* <b> marks the live value in each readout. */
+    read: {
+      track: L("Locked on <b>{target}</b>", "مثبَّتة على <b>{target}</b>"),
+      trackOff: L("Tracking is off", "التتبّع متوقف"),
+      check: L("<b>{bad}</b> invented, out of {n} numbers", "المختلَق <b>{bad}</b> من أصل {n} رقمًا"),
+      review: L("<b>{c}</b> of {t} claims confirmed", "المؤكَّد <b>{c}</b> من أصل {t} بندًا"),
+      adapt: L("Motion {s}, showing <b>{level}</b>", "الحركة {s}، المعروض <b>{level}</b>"),
+      adaptOff: L("The agent is off", "الوكيل متوقف"),
+    },
+    hint: {
+      track: L("Point at anything, or just scroll. The frame follows.", "أشِر إلى أي عنصر أو مرِّر الصفحة، والإطار يتبعك."),
+      check: L("Each number is looked up in the CV line it cites. Open the log to see them all.", "كل رقم يُبحث عنه في سطر السيرة الذي يستند إليه. افتح السجل لتراها كلها."),
+      review: L("Confirm or dismiss any claim. The page drafts your email from what you confirm.", "أكِّد أي بند أو استبعده، والصفحة تكتب مسودة رسالتك ممّا أكّدته."),
+      adapt: L(
+        "Scroll fast and only the essentials stay sharp. Rules: under {a} full detail, under {b} key lines, above that headlines.",
+        "مرِّر بسرعة فتبقى الأساسيات وحدها واضحة. القواعد: أقل من {a} تفصيل كامل، أقل من {b} السطور الأساسية، وما فوق ذلك العناوين."
+      ),
+      /* The same hint when the motion field is live. */
+      adaptField: L(
+        "Scroll fast: the marks behind the page stretch and only the essentials stay sharp. Rules: under {a} full detail, under {b} key lines, above that headlines.",
+        "مرِّر بسرعة: تتمدّد العلامات خلف الصفحة وتبقى الأساسيات وحدها واضحة. القواعد: أقل من {a} تفصيل كامل، أقل من {b} السطور الأساسية، وما فوق ذلك العناوين."
+      ),
+    },
+    track: {
+      person: L("person", "شخص"), project: L("project", "مشروع"), claim: L("claim", "بند"),
+      skill: L("skill", "مهارة"), milestone: L("milestone", "محطة"), certificate: L("certificate", "شهادة"),
+      report: L("report", "تقرير"),
+    },
+
+    filterLabel: L("Filter projects by area", "تصفية المشاريع حسب المجال"),
+    all: L("All", "الكل"),
+    showing: L("Showing {n} of {total}", "يُعرض {n} من {total}"),
+    spec: {
+      context: L("Context", "السياق"),
+      period: L("Period", "الفترة"),
+      areas: L("Areas", "المجالات"),
+      access: L("Access", "الإتاحة"),
+      stack: L("Stack", "التقنيات"),
+      code: L("Code", "الشيفرة"),
+    },
+    claims: {
+      name: L("Component", "المكوّن"),
+      text: L("What it does", "ما يفعله"),
+      proof: L("Results and safeguards", "النتائج والضمانات"),
+      review: L("Your call", "قرارك"),
+    },
+    act: {
+      evidence: L("Evidence", "الدليل"),
+      confirm: L("Confirm", "تأكيد"),
+      dismiss: L("Dismiss", "استبعاد"),
+      about: L("{action}: {name}", "{action}: {name}"),
+      confirmed: L("Confirmed: {name}", "تم تأكيد: {name}"),
+      dismissed: L("Dismissed: {name}", "تم استبعاد: {name}"),
+      cleared: L("Decision cleared: {name}", "أُلغي القرار: {name}"),
+    },
+    evidence: L("From the CV, as written", "من السيرة الذاتية كما وردت"),
+    meterCaption: L("AP50, scale 0 to 1", "[[AP50]]، على مقياس من 0 إلى 1"),
+    tip: {
+      found: L("From the CV", "من السيرة الذاتية"),
+      missing: L("Not in the CV line this cites", "غير موجود في سطر السيرة المُشار إليه"),
+    },
+    audit: {
+      title: L("Fact-check log", "سجل التدقيق"),
+      summary: L("{n} numbers on this page. {ok} found in the CV line they cite. {bad} invented.", "الأرقام في الصفحة: {n}. الموجود منها في سطر السيرة المُشار إليه: {ok}. المختلَق: {bad}."),
+      note: L(
+        "Checked in your browser, just now, against the CV text embedded in this page. Counters that belong to the interface are not claims and are left out.",
+        "جرى التدقيق في متصفحك الآن مقابل نص السيرة المضمَّن في الصفحة. عدّادات الواجهة ليست بنودًا ولذلك لا تدخل في العدّ."
+      ),
+      found: L("On this page: {list}", "في الصفحة: {list}"),
+      missing: L("Not in the cited CV line: {list}", "غير موجود في السطر المُشار إليه: {list}"),
+      close: L("Close", "إغلاق"),
+    },
+    hud: {
+      label: L("Page status", "حالة الصفحة"),
+      track: L("Tracking", "التتبّع"),
+      off: L("off", "متوقف"),
+      check: L("Invented", "المختلَق"),
+      review: L("Confirmed", "المؤكَّد"),
+      detail: L("Detail", "التفصيل"),
+      level: { full: L("Full", "كامل"), key: L("Key lines", "الأساسي"), head: L("Headlines", "العناوين") },
+      of: L("of {b}", "من {b}"),
+      trackHelp: L("Turn the tracking frame on or off", "تشغيل إطار التتبّع أو إيقافه"),
+      checkHelp: L("Open the fact-check log", "فتح سجل التدقيق"),
+      reviewHelp: L("Go to your report", "الانتقال إلى تقريرك"),
+      detailHelp: L("Turn the detail agent on or off", "تشغيل وكيل التفصيل أو إيقافه"),
+    },
+    detail: {
+      full: L("Full detail", "تفصيل كامل"),
+      key: L("Key lines", "السطور الأساسية"),
+      head: L("Headlines", "العناوين"),
+    },
+
+    skills: L("Skills", "المهارات"),
+    skillWhere: L("in {where}", "في {where}"),
+    background: L("Background", "المسيرة"),
+    timeline: L("Training, education, experience", "التدريب والتعليم والخبرة"),
+    certificates: L("Certificates", "الشهادات"),
+
+    contact: L("Contact", "التواصل"),
+    report: {
+      title: L("Your review", "مراجعتك"),
+      tally: L("{c} confirmed, {d} dismissed, {o} not reviewed", "المؤكَّد {c}، المستبعَد {d}، غير المراجَع {o}"),
+      hello: L("Hello {name},", "مرحبًا {name}،"),
+      intro: L("I reviewed your portfolio and would like to talk about:", "اطّلعتُ على ملفك المهني وأودّ أن نتحدث عن:"),
+      introEmpty: L("I reviewed your portfolio and would like to talk.", "اطّلعتُ على ملفك المهني وأودّ أن نتحدث."),
+      empty: L("Nothing confirmed yet. Confirm a claim above and it is added to this draft.", "لم تؤكّد أي بند بعد. أكِّد بندًا في الأعلى ليُضاف إلى هذه المسودة."),
+      email: L("Email this to {name}", "أرسلها إلى {name}"),
+      copy: L("Copy the report", "نسخ التقرير"),
+      reportCopied: L("Report copied", "تم نسخ التقرير"),
+      clear: L("Clear the review", "مسح المراجعة"),
+      check: L("Fact-check of this draft: {n} numbers, {bad} invented.", "تدقيق هذه المسودة: الأرقام {n}، المختلَق {bad}."),
+      subject: L("After reviewing your portfolio", "بعد مراجعة ملفك المهني"),
+    },
+    rows: {
+      email: L("Email", "البريد"),
+      phone: L("Phone", "الهاتف"),
+      linkedin: L("LinkedIn", "لينكدإن"),
+      github: L("GitHub", "[[GitHub]]"),
+      cv: L("CV", "السيرة"),
+      based: L("Based in", "المقر"),
+    },
+    downloadPdf: L("Download PDF", "تحميل بصيغة [[PDF]]"),
+    backToTop: L("Back to top", "العودة إلى الأعلى"),
+  };
+
+  /* ========================================================================
+     HELPERS
+     ======================================================================== */
+  const root = document.documentElement;
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+  const $$ = (sel, scope = document) => [...scope.querySelectorAll(sel)];
+
+  const store = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch { /* private mode */ } },
+  };
+  const readJSON = (key, fallback) => { try { return JSON.parse(store.get(key)) || fallback; } catch { return fallback; } };
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const state = {
+    lang: root.lang === "ar" ? "ar" : "en",
+    filter: "all",
+    metersSeen: false,
+    tracking: (store.get("oh-track") || (SETTINGS.tracking ? "on" : "off")) === "on",
+    agentOn: (store.get("oh-detail") || (SETTINGS.agent.on && !reduceMotion.matches ? "auto" : "off")) === "auto",
+    level: "full",                                                                   // the detail level showing now
+    motion: 0,
+    review: readJSON("oh-review", {}),                                               // claim id -> "confirmed" | "dismissed"
+    target: null,                                                                    // what the frame is locked on
+  };
+  const other = () => (state.lang === "ar" ? "en" : "ar");
+
+  /** Pick the current language from an L() pair; plain strings pass through. */
+  const t = (value) => (value && typeof value === "object" ? value[state.lang] ?? value.en : value);
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* A standalone number: 0.874, 5,000+, 2026. Digits inside names and codes
+     (YOLOv8, AP50, KANZ-ADV-5211) do not count. Group 1 is the character before
+     the number, group 2 the number itself. */
+  const NUMBER = /(^|[^A-Za-z0-9.-])(\d+(?:,\d{3})*(?:\.\d+)?\+?)(?![A-Za-z0-9])/g;
+  const TOKEN = new RegExp(`\\[\\[(.+?)\\]\\]|${NUMBER.source}`, "g");
+  const bare = (number) => number.replace(/\+$/, "");
+  const YEAR = /^(19|20)\d\d$/;
+
+  /** Every standalone number in a piece of text, with where it starts. */
+  function numbersIn(text) {
+    const found = [];
+    for (const match of text.matchAll(NUMBER)) found.push({ at: match.index + match[1].length, text: match[2] });
+    return found;
+  }
+  /** Escape a line and mark its numbers. Pass `only` to mark a single number. */
+  function markNumbers(line, only) {
+    let html = "";
+    let last = 0;
+    for (const number of numbersIn(line)) {
+      html += esc(line.slice(last, number.at));
+      html += (!only || bare(number.text) === bare(only)) ? `<mark>${esc(number.text)}</mark>` : esc(number.text);
+      last = number.at + number.text.length;
+    }
+    return html + esc(line.slice(last));
+  }
+
+  /** Interface text: escape, and turn [[term]] into a left-to-right, unbreakable token. */
+  const ui = (value) => esc(t(value)).replace(/\[\[(.+?)\]\]/g, '<bdi dir="ltr" class="tok">$1</bdi>');
+
+  /** Content text: as ui(), and every number becomes a checkable figure that cites CV lines. */
+  function rich(value, src) {
+    const text = String(t(value));
+    const cite = ((value && value.src && value.src.length) ? value.src : src) || [];
+    let html = "";
+    let last = 0;
+    for (const match of text.matchAll(TOKEN)) {
+      const [whole, term, before, number] = match;
+      html += esc(text.slice(last, match.index));
+      html += term !== undefined
+        ? `<bdi dir="ltr" class="tok">${esc(term)}</bdi>`
+        : `${esc(before)}<span class="fig${YEAR.test(number) ? " fig-date" : ""}" data-fig="${esc(number)}" data-src="${esc(cite.join(" "))}">${esc(number)}</span>`;
+      last = match.index + whole.length;
+    }
+    return html + esc(text.slice(last));
+  }
+  /** Same text with the brackets dropped, for attributes, mail and the clipboard. */
+  const plain = (value) => String(t(value)).replace(/\[\[(.+?)\]\]/g, "$1");
+
+  const fill = (value, vars) => String(t(value)).replace(/\{(\w+)\}/g, (_, key) => vars[key]);
+  /** fill() for readouts: escapes everything, then lets the template's own <b> through. */
+  const fillHTML = (value, vars) => esc(t(value))
+    .replace(/&lt;(\/?)b&gt;/g, "<$1b>")
+    .replace(/\{(\w+)\}/g, (_, key) => esc(vars[key]));
+  const comma = () => (state.lang === "ar" ? "، " : ", ");
+  /** Latin text (an address, a link) that must read left to right inside Arabic. */
+  const ltr = (text) => `<bdi dir="ltr">${esc(text)}</bdi>`;
+
+  /* Every claim on the page, with the heading it sits under. */
+  const CLAIMS = [
+    ...PROJECTS.flatMap((p) => p.claims.map((c) => ({ ...c, group: p.title }))),
+    ...TIMELINE.flatMap((e) => e.claims.map((c) => ({ ...c, group: e.title }))),
+  ];
+  const claimById = (id) => CLAIMS.find((c) => c.id === id);
+  const titleOf = (id) => {
+    const project = PROJECTS.find((p) => p.id === id || p.claims.some((c) => c.id === id));
+    return project ? project.title : "";
+  };
+
+  const ICON = {
+    copy: '<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg>',
+    check: '<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.6l3.1 3.1L13 4.8"/></svg>',
+    cross: '<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+    source: '<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M5.5 8h5M5.5 10.5h5"/></svg>',
+  };
+
+  /** A link that opens the visitor's mail app with the subject (and text) filled in. */
+  const mailTo = (subject, body = "") =>
+    `mailto:${SETTINGS.email}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ""}`;
+
+  const copyButton = (text, label, done, extraClass = "", attrs = "") => `
+    <button class="btn ${extraClass}" type="button" data-action="copy" data-copy="${esc(text)}" ${attrs}
+            data-label="${esc(plain(label))}" data-done="${esc(plain(done))}">
+      <span class="btn-icon">${ICON.copy}</span><span class="btn-label">${ui(label)}</span>
+    </button>`;
+
+  const cvLink = (className, label) => (SETTINGS.cvFile
+    ? `<a class="${className}" href="${esc(SETTINGS.cvFile)}" download>${ui(label)}</a>`
+    : "");
+
+  /* ========================================================================
+     TEMPLATES  (data in, HTML string out)
+     ======================================================================== */
+  function headerHTML() {
+    const link = (id) => `<a href="#${id}">${ui(UI.nav[id])}</a>`;
+    return `
+      <a class="brand" href="#top" lang="${state.lang}">${esc(PROFILE.name[state.lang])}</a>
+      <nav class="nav" id="site-nav" aria-label="${esc(plain(UI.nav.label))}">
+        ${["projects", "skills", "background", "contact"].map(link).join("")}
+        ${cvLink("nav-cv", UI.cv)}
+      </nav>
+      <div class="tools">
+        <button class="tool tool-lang" type="button" data-action="lang" data-key="lang-header" lang="${other()}">${UI.otherLang[state.lang]}</button>
+        ${cvLink("btn btn-small", UI.cv)}
+        <button class="tool tool-menu" type="button" data-action="menu" aria-expanded="false" aria-controls="site-nav">${ui(UI.menu)}</button>
+      </div>`;
+  }
+
+  function heroHTML() {
+    const o = other();
+    const facts = PROFILE.facts.map((f) => `
+      <div>
+        <dt>${ui(f.label)}</dt>
+        <dd><span class="k3">${rich(f.value)}</span>${f.detail ? `<span class="fact-detail k3">${rich(f.detail)}</span>` : ""}</dd>
+      </div>`).join("");
+    return `
+      <section class="hero" id="top">
+        <div class="container">
+          <div class="nameplate" data-track="person">
+            <h1 class="np np-primary" lang="${state.lang}" dir="${state.lang === "ar" ? "rtl" : "ltr"}">${esc(PROFILE.name[state.lang])}</h1>
+            <button class="np np-secondary" type="button" data-action="lang" data-key="lang-name"
+                    lang="${o}" dir="${o === "ar" ? "rtl" : "ltr"}"
+                    aria-label="${esc(PROFILE.name[o])}, ${esc(UI.readIn[state.lang])}">
+              <span class="np-word">${esc(PROFILE.name[o])}</span>
+              <span class="np-hint">${esc(UI.readIn[state.lang])}</span>
+            </button>
+          </div>
+          <div class="hero-grid">
+            <div>
+              <p class="role">${ui(PROFILE.role)}</p>
+              <p class="lead k2">${rich(PROFILE.lead)}</p>
+              <div class="actions">
+                <a class="btn btn-primary" href="#projects">${ui(UI.begin)}</a>
+                ${copyButton(SETTINGS.email, UI.copyEmail, UI.emailCopied)}
+                ${cvLink("btn", UI.cv)}
+              </div>
+            </div>
+            <dl class="facts">
+              ${facts}
+              <div>
+                <dt>${ui(UI.profiles)}</dt>
+                <dd class="links"><a href="${esc(SETTINGS.github)}">GitHub</a><a href="${esc(SETTINGS.linkedin)}">LinkedIn</a></dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function howHTML() {
+    const tile = (b) => {
+      const claim = claimById(b.quote);
+      const quote = b.proof ? claim.proof.text : claim.text;
+      return `
+        <button class="tile" type="button" data-action="${b.action}">
+          <span class="tile-name">${ui(b.name)}</span>
+          <span class="tile-read" data-read="${b.id}"></span>
+          <span class="tile-quote">${rich(quote, claim.src)}
+            <span class="tile-from">${esc(fill(UI.from, { project: plain(titleOf(b.from)) }))}</span>
+          </span>
+        </button>`;
+    };
+    return `
+      <section class="how" aria-labelledby="how-title">
+        <div class="container">
+          <h2 class="how-title display" id="how-title">${ui(UI.how)}</h2>
+          <div class="tiles">${BEHAVIOURS.map(tile).join("")}</div>
+        </div>
+      </section>`;
+  }
+
+  function proofHTML(claim) {
+    const proof = claim.proof;
+    if (!proof) return "";
+    if (proof.type === "meters") {
+      const rows = proof.rows.map((r) => `
+        <div class="meter${r.context ? " meter-context" : ""}" style="--v:${r.value}">
+          <dt>${rich(r.label, claim.src)}</dt>
+          <dd>
+            <span class="meter-value">${rich(r.value.toFixed(3), claim.src)}</span>
+            <span class="meter-track" aria-hidden="true"><span class="meter-fill"></span></span>
+          </dd>
+        </div>`).join("");
+      return `
+        <figure>
+          <figcaption class="fig-cap">${ui(UI.meterCaption)}</figcaption>
+          <dl class="meters${state.metersSeen ? " is-in" : ""}" data-reveal>${rows}</dl>
+          <div class="meter-scale" aria-hidden="true"><span>0</span><span>1</span></div>
+        </figure>`;
+    }
+    if (proof.type === "units") {
+      return `
+        <figure>
+          <div class="units" aria-hidden="true">${'<span class="unit"></span>'.repeat(proof.count)}</div>
+          <figcaption>${rich(proof.text, claim.src)}<span class="fig-key">${ui(proof.key)}</span></figcaption>
+        </figure>`;
+    }
+    return `<p class="k3">${rich(proof.text, claim.src)}</p>`;
+  }
+
+  /** A CV line, verbatim, with its numbers marked. */
+  const cvLineHTML = (key) => markNumbers(CV[key] || "");
+
+  /** What to call a claim when it has no name of its own. */
+  const claimLabel = (c) => plain(c.name || c.text).replace(/^(.{48})[^]*$/, "$1…");
+
+  function claimsHTML(claims) {
+    const named = claims.some((c) => c.name);
+    const proofs = claims.some((c) => c.proof);
+    const act = (kind, claim, icon, label, extra) => `
+      <button class="act act-${kind}" type="button" data-action="${kind}" data-claim="${claim.id}" ${extra}
+              title="${esc(plain(label))}" aria-label="${esc(fill(UI.act.about, { action: plain(label), name: claimLabel(claim) }))}">
+        ${icon}<span class="act-label">${ui(label)}</span>
+      </button>`;
+    return `
+      <div class="claims${named ? " claims-named" : ""}${proofs ? " claims-proof" : ""}">
+        ${proofs ? `
+        <div class="claims-head" aria-hidden="true">
+          <span>${ui(UI.claims.name)}</span><span>${ui(UI.claims.text)}</span><span>${ui(UI.claims.proof)}</span><span>${ui(UI.claims.review)}</span>
+        </div>` : ""}
+        ${claims.map((c) => {
+          const verdict = state.review[c.id];
+          return `
+          <div class="claim${verdict === "confirmed" ? " is-confirmed" : ""}${verdict === "dismissed" ? " is-dismissed" : ""}" id="${c.id}" data-track="claim">
+            <div class="claim-row">
+              ${named ? `<h4 class="claim-name">${ui(c.name)}</h4>` : ""}
+              <p class="claim-text k2">${rich(c.text, c.src)}</p>
+              ${proofs ? `<div class="claim-proof">${proofHTML(c)}</div>` : ""}
+              <div class="claim-actions">
+                ${act("evidence", c, ICON.source, UI.act.evidence, `aria-expanded="false" aria-controls="evidence-${c.id}"`)}
+                ${act("confirm", c, ICON.check, UI.act.confirm, `aria-pressed="${verdict === "confirmed"}"`)}
+                ${act("dismiss", c, ICON.cross, UI.act.dismiss, `aria-pressed="${verdict === "dismissed"}"`)}
+              </div>
+            </div>
+            <div class="evidence" id="evidence-${c.id}" hidden>
+              <p class="evidence-label">${ui(UI.evidence)}</p>
+              ${c.src.map((key) => `<blockquote lang="en" dir="ltr">${cvLineHTML(key)}</blockquote>`).join("")}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function specHTML(project) {
+    const rows = project.spec.map((row) => ({
+      label: UI.spec[row.key],
+      html: row.link ? `<a href="${esc(row.link.href)}"><bdi dir="ltr">${esc(row.link.text)}</bdi></a>` : rich(row.value),
+    }));
+    /* Areas go after context and period, built from the same labels as the filter. */
+    rows.splice(2, 0, { label: UI.spec.areas, html: project.areas.map((a) => ui(AREAS[a])).join(comma()) });
+    return `<dl class="spec">${rows.map((r) => `<div><dt>${ui(r.label)}</dt><dd class="k3">${r.html}</dd></div>`).join("")}</dl>`;
+  }
+
+  function projectHTML(p) {
+    const mail = p.request ? mailTo(plain(p.request.subject)) : "";
+    return `
+      <article class="project project-${p.layout}" id="${p.id}" data-areas="${p.areas.join(" ")}" data-track="project" style="view-transition-name:project-${p.id}">
+        <div class="project-head">
+          <h3 class="project-title display">${ui(p.title)}</h3>
+          <p class="project-tagline k2">${ui(p.tagline)}</p>
+          ${specHTML(p)}
+        </div>
+        ${claimsHTML(p.claims)}
+        ${p.request ? `
+          <div class="project-foot">
+            <a class="btn btn-primary" href="${esc(mail)}">${ui(p.request.label)}</a>
+            <p class="project-note k3">${ui(p.note)}</p>
+          </div>` : ""}
+      </article>`;
+  }
+
+  function projectsHTML() {
+    const count = (area) => PROJECTS.filter((p) => p.areas.includes(area)).length;
+    const chip = (id, label, n) => `
+      <button class="chip" type="button" data-action="filter" data-filter="${id}" aria-pressed="${state.filter === id}">
+        <span>${ui(label)}</span> <span class="chip-count">${n}</span>
+      </button>`;
+    return `
+      <section class="section" id="projects" aria-labelledby="projects-title">
+        <div class="container">
+          <h2 class="section-title display" id="projects-title">${ui(UI.nav.projects)}</h2>
+          <div class="filter" role="group" aria-label="${esc(plain(UI.filterLabel))}">
+            ${chip("all", UI.all, PROJECTS.length)}
+            ${Object.keys(AREAS).map((id) => chip(id, AREAS[id], count(id))).join("")}
+            <p class="filter-status" id="filter-status" role="status"></p>
+          </div>
+          <div class="projects">${PROJECTS.map(projectHTML).join("")}</div>
+        </div>
+      </section>`;
+  }
+
+  function skillsHTML() {
+    const item = (s) => {
+      if (!s.links.length) return `<li data-track="skill"><span class="skill k3"><span>${ui(s.label)}</span></span></li>`;
+      const where = [...new Set(s.links.map((id) => plain(titleOf(id))))].join(comma());
+      return `
+        <li data-track="skill">
+          <button class="skill" type="button" data-action="skill" data-links="${s.links.join(" ")}">
+            <span>${ui(s.label)}</span><span class="skill-where">${esc(fill(UI.skillWhere, { where }))}</span>
+          </button>
+        </li>`;
+    };
+    return `
+      <section class="section" id="skills" aria-labelledby="skills-title">
+        <div class="container">
+          <h2 class="section-title display" id="skills-title">${ui(UI.skills)}</h2>
+          <div class="skills">
+            ${SKILLS.map((g) => `
+              <div class="skill-group">
+                <h3 class="sub-title">${ui(g.group)}</h3>
+                <ul>${g.items.map(item).join("")}</ul>
+              </div>`).join("")}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function backgroundHTML() {
+    const total = CERTIFICATES.reduce((n, g) => n + g.items.length, 0);
+    const entry = (e) => `
+      <li id="${e.id}" data-track="milestone">
+        <p class="time">${rich(e.when)}</p>
+        <div class="entry">
+          <h4 class="entry-title">${ui(e.title)}</h4>
+          <p class="entry-org k3">${ui(e.org)}</p>
+          ${claimsHTML(e.claims)}
+          ${e.note ? `<p class="entry-note k3">${ui(e.note)}</p>` : ""}
+        </div>
+      </li>`;
+    const group = (g) => `
+      <li class="cert-group" data-track="certificate">
+        <p class="cert-issuer">${ui(g.issuer)}</p>
+        <ul>${g.items.map((c) => `
+          <li class="cert"><span class="k3">${ui(c.title)}</span><span class="cert-when">${rich(c.when)}</span></li>`).join("")}
+        </ul>
+      </li>`;
+    return `
+      <section class="section" id="background" aria-labelledby="background-title">
+        <div class="container">
+          <h2 class="section-title display" id="background-title">${ui(UI.background)}</h2>
+          <div class="background">
+            <div>
+              <h3 class="sub-title">${ui(UI.timeline)}</h3>
+              <ol class="timeline">${TIMELINE.map(entry).join("")}</ol>
+            </div>
+            <div>
+              <h3 class="sub-title">${ui(UI.certificates)}<span>${rich(String(total), ["certificates"])}</span></h3>
+              <ul>${CERTIFICATES.map(group).join("")}</ul>
+            </div>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function contactHTML() {
+    const short = (url) => url.replace(/^https?:\/\/(www\.)?/, "");
+    const row = (label, html, extra = "") => `<div><dt>${ui(label)}</dt><dd>${html}${extra}</dd></div>`;
+    return `
+      <section class="section" id="contact" aria-labelledby="contact-title">
+        <div class="container">
+          <h2 class="section-title display" id="contact-title">${ui(UI.contact)}</h2>
+          <div class="contact">
+            <div data-track="report">
+              <h3 class="sub-title">${ui(UI.report.title)}</h3>
+              <div id="report"></div>
+            </div>
+            <dl class="contact-rows">
+              ${row(UI.rows.email,
+                `<a class="contact-email" href="mailto:${esc(SETTINGS.email)}">${ltr(SETTINGS.email)}</a>`,
+                copyButton(SETTINGS.email, UI.copy, UI.copied, "btn-small"))}
+              ${SETTINGS.showPhone ? row(UI.rows.phone,
+                `<a href="tel:${esc(SETTINGS.phone.replace(/\s/g, ""))}">${ltr(SETTINGS.phone)}</a>`,
+                copyButton(SETTINGS.phone, UI.copy, UI.copied, "btn-small")) : ""}
+              ${row(UI.rows.linkedin, `<a href="${esc(SETTINGS.linkedin)}">${ltr(short(SETTINGS.linkedin))}</a>`)}
+              ${row(UI.rows.github, `<a href="${esc(SETTINGS.github)}">${ltr(short(SETTINGS.github))}</a>`)}
+              ${SETTINGS.cvFile ? row(UI.rows.cv, cvLink("", UI.downloadPdf)) : ""}
+              ${row(UI.rows.based, `<span class="k3">${ui(PROFILE.location)}${comma()}${ui(PROFILE.nationality)}</span>`)}
+            </dl>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function footerHTML() {
+    return `
+      <p>© ${new Date().getFullYear()} ${esc(PROFILE.name[state.lang])}</p>
+      <p><a href="#top">${ui(UI.backToTop)}</a></p>`;
+  }
+
+  function hudHTML() {
+    const cell = (id, action, label, help) => `
+      <button class="hud-cell" type="button" data-action="${action}" data-hud="${id}" title="${esc(plain(help))}">
+        <span class="hud-label">${ui(label)}</span><span class="hud-value" data-hud-value="${id}"></span>
+      </button>`;
+    return cell("track", "track", UI.hud.track, UI.hud.trackHelp)
+      + cell("check", "audit", UI.hud.check, UI.hud.checkHelp)
+      + cell("review", "report", UI.hud.review, UI.hud.reviewHelp)
+      + cell("detail", "detail", UI.hud.detail, UI.hud.detailHelp);
+  }
+
+  /* ========================================================================
+     RENDER
+     ======================================================================== */
+  function render() {
+    field.hold();                 // rebuilding the page shifts it; that is not the visitor scrolling
+    root.lang = state.lang;
+    root.dir = state.lang === "ar" ? "rtl" : "ltr";
+    document.title = plain(META.title);
+    $('meta[name="description"]').content = plain(META.description);
+    $(".skip").textContent = plain(UI.skip);
+    $("#site-header").innerHTML = headerHTML();
+    $("#main").innerHTML = heroHTML() + howHTML() + projectsHTML() + skillsHTML() + backgroundHTML() + contactHTML();
+    $("#site-footer").innerHTML = footerHTML();
+    const hud = $("#hud");
+    hud.setAttribute("aria-label", plain(UI.hud.label));
+    hud.innerHTML = hudHTML();
+
+    numberTargets();
+    applyFilter(state.filter);
+    shown = {};
+    renderReport();          // also runs the fact-check and fills the readouts
+    watch();
+    lockOn($(".nameplate"));
+  }
+
+  /* ========================================================================
+     BEHAVIOUR 1: IT TRACKS
+     One frame, four corners and a tag. It locks on to whatever the visitor
+     points at, focuses, or (on touch screens) scrolls to the middle of the view.
+     ======================================================================== */
+  const frame = document.createElement("div");
+  frame.className = "tracker";
+  frame.setAttribute("aria-hidden", "true");
+  frame.innerHTML = '<span class="tracker-corner"></span><span class="tracker-corner"></span><span class="tracker-corner"></span><span class="tracker-corner"></span><span class="tracker-tag"></span>';
+  document.body.append(frame);
+
+  /** Give every trackable thing a running number within its class, like track IDs. */
+  function numberTargets() {
+    const seen = {};
+    for (const el of $$("[data-track]")) {
+      const kind = el.dataset.track;
+      seen[kind] = (seen[kind] || 0) + 1;
+      el.dataset.trackId = String(seen[kind]).padStart(2, "0");
+    }
+  }
+  const targetName = (el) => `${plain(UI.track[el.dataset.track])} ${el.dataset.trackId}`;
+
+  function lockOn(el) {
+    if (!el || !el.isConnected) return;
+    state.target = el;
+    frame.hidden = !state.tracking;
+    if (state.tracking) {
+      const box = el.getBoundingClientRect();
+      const pad = 8;
+      frame.style.transform = `translate(${box.left + window.scrollX - pad}px, ${box.top + window.scrollY - pad}px)`;
+      frame.style.width = `${box.width + pad * 2}px`;
+      frame.style.height = `${box.height + pad * 2}px`;
+      frame.dataset.kind = el.dataset.track || "";
+      $(".tracker-tag", frame).textContent = targetName(el);
+    }
+    readouts();
+  }
+  /** The layout moved under the frame: put it back on its target. */
+  function relock() {
+    const alive = state.target && state.target.isConnected && !state.target.closest("[hidden]");
+    lockOn(alive ? state.target : $(".nameplate"));
+  }
+
+  function toggleTracking() {
+    state.tracking = !state.tracking;
+    store.set("oh-track", state.tracking ? "on" : "off");
+    relock();
+  }
+
+  const pointer = { x: -1, y: -1, fine: window.matchMedia("(hover: hover) and (pointer: fine)").matches };
+  const trackableAt = (x, y) => document.elementFromPoint(x, y)?.closest("[data-track]");
+  /** What sits in view when there is no pointer to ask: try the reading line first, then around it. */
+  function trackableInView() {
+    for (const share of [0.42, 0.26, 0.58, 0.14, 0.74]) {
+      const el = trackableAt(window.innerWidth / 2, window.innerHeight * share);
+      if (el) return el;
+    }
+    return null;
+  }
+
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    pointer.x = event.clientX; pointer.y = event.clientY;
+    const el = event.target.closest?.("[data-track]");
+    if (el && el !== state.target) lockOn(el);
+  });
+  document.addEventListener("pointermove", (event) => { pointer.x = event.clientX; pointer.y = event.clientY; }, { passive: true });
+  document.addEventListener("focusin", (event) => {
+    const el = event.target.closest?.("[data-track]");
+    if (el && el !== state.target) lockOn(el);
+  });
+
+  /* ========================================================================
+     BEHAVIOUR 2: IT CHECKS ITS NUMBERS
+     Every number in the content cites one or more CV lines. The check is real:
+     it looks for the number in those lines, here, in the browser.
+     ======================================================================== */
+  const numbersByLine = Object.fromEntries(
+    Object.entries(CV).map(([key, line]) => [key, new Set(numbersIn(line).map((n) => bare(n.text)))])
+  );
+  /** The CV line that backs a figure, or undefined if none of its cited lines has the number. */
+  const citedLine = (figure) => (figure.dataset.src || "").split(" ").filter(Boolean)
+    .find((key) => numbersByLine[key] && numbersByLine[key].has(bare(figure.dataset.fig)));
+
+  const facts = { total: 0, invented: 0 };
+  function checkFacts() {
+    const figures = $$("#main .fig");
+    facts.total = figures.length;
+    facts.invented = 0;
+    for (const figure of figures) {
+      const ok = Boolean(citedLine(figure));
+      figure.classList.toggle("is-invented", !ok);
+      if (!ok) facts.invented += 1;
+    }
+  }
+
+  /* Evidence close-up: point at a number, see the CV line it came from. */
+  const tip = document.createElement("div");
+  tip.className = "tip";
+  tip.hidden = true;
+  tip.setAttribute("aria-hidden", "true");
+  document.body.append(tip);
+
+  /** A CV line as a left-to-right quotation, numbers marked. */
+  function cvQuote(key, only) {
+    const quote = document.createElement("q");
+    quote.lang = "en"; quote.dir = "ltr";
+    quote.innerHTML = markNumbers(CV[key], only);
+    return quote;
+  }
+
+  function showTip(figure) {
+    const key = citedLine(figure);
+    const label = document.createElement("span");
+    label.className = "tip-label";
+    label.textContent = plain(key ? UI.tip.found : UI.tip.missing);
+    tip.replaceChildren(label);
+    if (key) tip.append(cvQuote(key, figure.dataset.fig));
+    tip.hidden = false;
+    tip.figure = figure;
+    const box = figure.getBoundingClientRect();
+    const size = tip.getBoundingClientRect();
+    const left = Math.min(Math.max(box.left + box.width / 2 - size.width / 2, 12), window.innerWidth - size.width - 12);
+    const above = box.top - size.height - 10;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${above > 70 ? above : box.bottom + 10}px`;
+  }
+  const hideTip = () => { tip.hidden = true; tip.figure = null; };
+
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const figure = event.target.closest?.(".fig");
+    if (figure) showTip(figure); else if (!tip.hidden) hideTip();
+  });
+
+  /* The fact-check log: every cited CV line, and the numbers on the page that rest on it. */
+  function openAudit() {
+    checkFacts();
+    readouts();
+    const byLine = new Map();
+    const orphans = [];
+    for (const figure of $$("#main .fig")) {
+      const key = citedLine(figure);
+      if (!key) { orphans.push(figure.dataset.fig); continue; }
+      if (!byLine.has(key)) byLine.set(key, []);
+      byLine.get(key).push(figure.dataset.fig);
+    }
+    const dialog = $("#audit");
+    dialog.setAttribute("aria-labelledby", "audit-title");
+    const summary = fill(UI.audit.summary, { n: facts.total, ok: facts.total - facts.invented, bad: facts.invented });
+    dialog.innerHTML = `
+      <div class="audit-head">
+        <h2 class="audit-title" id="audit-title">${ui(UI.audit.title)}</h2>
+        <button class="btn btn-small" type="button" data-action="close-audit" autofocus>${ui(UI.audit.close)}</button>
+      </div>
+      <div class="audit-body">
+        <p class="audit-summary">${esc(summary)}</p>
+        <p class="audit-note">${ui(UI.audit.note)}</p>
+        <div id="audit-list"></div>
+      </div>`;
+    const list = $("#audit-list");
+    const add = (className, quote, text) => {
+      const item = document.createElement("div");
+      item.className = className;
+      if (quote) item.append(quote);
+      const found = document.createElement("p");
+      found.className = "audit-found";
+      found.textContent = text;
+      item.append(found);
+      list.append(item);
+    };
+    if (orphans.length) add("audit-item is-bad", null, fill(UI.audit.missing, { list: [...new Set(orphans)].join(comma()) }));
+    for (const key of Object.keys(CV)) {
+      if (!byLine.has(key)) continue;
+      add("audit-item", cvQuote(key), fill(UI.audit.found, { list: [...new Set(byLine.get(key))].join(comma()) }));
+    }
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
+    sweepFigures();
+  }
+  function closeAudit() {
+    const dialog = $("#audit");
+    if (dialog.close) dialog.close(); else dialog.removeAttribute("open");
+  }
+
+  /** A visible pass over every number on the page, in order. */
+  function sweepFigures() {
+    if (reduceMotion.matches) return;
+    $$("#main .fig").forEach((figure, index) => {
+      setTimeout(() => figure.classList.add("is-scanning"), index * 14);
+      setTimeout(() => figure.classList.remove("is-scanning"), index * 14 + 420);
+    });
+  }
+
+  /* ========================================================================
+     BEHAVIOUR 3: THE VISITOR MAKES THE CALL
+     Confirm or dismiss any claim. Confirmed claims become a draft the visitor
+     can send. The draft is checked for invented numbers like everything else.
+     ======================================================================== */
+  function decide(id, verdict) {
+    const claim = claimById(id);
+    if (!claim) return;
+    const cleared = state.review[id] === verdict;
+    if (cleared) delete state.review[id]; else state.review[id] = verdict;
+    store.set("oh-review", JSON.stringify(state.review));
+
+    const el = document.getElementById(id);
+    const now = state.review[id];
+    el.classList.toggle("is-confirmed", now === "confirmed");
+    el.classList.toggle("is-dismissed", now === "dismissed");
+    $('[data-action="confirm"]', el).setAttribute("aria-pressed", String(now === "confirmed"));
+    $('[data-action="dismiss"]', el).setAttribute("aria-pressed", String(now === "dismissed"));
+
+    const message = cleared ? UI.act.cleared : (verdict === "confirmed" ? UI.act.confirmed : UI.act.dismissed);
+    $("#live").textContent = fill(message, { name: claimLabel(claim) });
+    renderReport();
+  }
+
+  const confirmed = () => CLAIMS.filter((c) => state.review[c.id] === "confirmed");
+  const tally = () => {
+    const c = confirmed().length;
+    const d = CLAIMS.filter((x) => state.review[x.id] === "dismissed").length;
+    return { c, d, o: CLAIMS.length - c - d };
+  };
+  const claimHeading = (c) => (c.name ? `${plain(c.group)}${comma()}${plain(c.name)}` : plain(c.group));
+  const claimProof = (c) => (c.proof ? (c.proof.summary || c.proof.text) : null);
+
+  /** The report as plain text, for the clipboard. */
+  function reportText() {
+    const items = confirmed();
+    const lines = [fill(UI.report.hello, { name: PROFILE.firstName[state.lang] }), ""];
+    if (items.length) {
+      lines.push(plain(UI.report.intro), "");
+      items.forEach((c, i) => lines.push(`${i + 1}. ${claimHeading(c)}: ${[plain(c.text), claimProof(c) && plain(claimProof(c))].filter(Boolean).join(" ")}`));
+    } else lines.push(plain(UI.report.introEmpty));
+    return lines.join("\n");
+  }
+
+  /* Some mail apps cut a link off near 2,000 characters, and an Arabic letter
+     takes six characters once it is encoded. The mail therefore carries one
+     line per project, and falls back to project names alone if that runs long.
+     The full text is always one click away on the copy button. */
+  const MAIL_LIMIT = 1800;
+  function reportMail() {
+    const items = confirmed();
+    const head = [
+      fill(UI.report.hello, { name: PROFILE.firstName[state.lang] }), "",
+      plain(items.length ? UI.report.intro : UI.report.introEmpty),
+    ];
+    const groups = new Map();
+    for (const c of items) {
+      const group = plain(c.group);
+      if (!groups.has(group)) groups.set(group, []);
+      if (c.name) groups.get(group).push(plain(c.name));
+    }
+    const lines = [...groups].map(([group, names]) => `- ${group}${names.length ? `: ${names.join(comma())}` : ""}`);
+    const subject = plain(UI.report.subject);
+    const link = mailTo(subject, [...head, ...lines].join("\n"));
+    return link.length <= MAIL_LIMIT || !groups.size
+      ? link
+      : mailTo(subject, [...head, [...groups.keys()].join(comma())].join("\n"));
+  }
+
+  function renderReport() {
+    const mount = $("#report");
+    if (!mount) return;
+    const items = confirmed();
+    const name = PROFILE.firstName[state.lang];
+    const list = items.length
+      ? `<p>${ui(UI.report.intro)}</p><ol>${items.map((c) => `
+          <li><b>${esc(claimHeading(c))}</b>: ${rich(c.text, c.src)}${claimProof(c) ? ` ${rich(claimProof(c), c.src)}` : ""}</li>`).join("")}</ol>`
+      : `<p>${ui(UI.report.introEmpty)}</p><p class="report-empty">${ui(UI.report.empty)}</p>`;
+    mount.innerHTML = `
+      <p class="report-tally">${esc(fill(UI.report.tally, tally()))}</p>
+      <div class="report-draft" id="report-draft">
+        <p>${esc(fill(UI.report.hello, { name }))}</p>
+        ${list}
+      </div>
+      <div class="report-actions">
+        <a class="btn btn-primary" href="${esc(reportMail())}">${esc(fill(UI.report.email, { name }))}</a>
+        ${copyButton("", UI.report.copy, UI.report.reportCopied, "", 'data-copy-report="true"')}
+        <button class="btn" type="button" data-action="clear-review" ${Object.keys(state.review).length ? "" : "disabled"}>${ui(UI.report.clear)}</button>
+      </div>
+      <p class="report-check" id="report-check"></p>`;
+    checkFacts();
+    const inDraft = $$("#report-draft .fig");
+    $("#report-check").textContent = fill(UI.report.check, {
+      n: inDraft.length, bad: inDraft.filter((f) => f.classList.contains("is-invented")).length,
+    });
+    readouts();
+  }
+
+  function clearReview() {
+    state.review = {};
+    store.set("oh-review", "{}");
+    for (const el of $$(".claim")) {
+      el.classList.remove("is-confirmed", "is-dismissed");
+      $$('[aria-pressed="true"]', el).forEach((b) => b.setAttribute("aria-pressed", "false"));
+    }
+    renderReport();
+  }
+
+  function toggleEvidence(button) {
+    const panel = document.getElementById(button.getAttribute("aria-controls"));
+    const open = panel.hidden;
+    panel.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    relock();
+  }
+
+  /* Skills point at their evidence. */
+  function markLinks(button, on) {
+    for (const id of button.dataset.links.split(" ")) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      const claims = el.classList.contains("claim") ? [el] : $$(".claim", el);
+      claims.forEach((claim) => claim.classList.toggle("is-linked", on));
+    }
+  }
+  const clearLinks = () => $$(".claim.is-linked").forEach((c) => c.classList.remove("is-linked"));
+  function followSkill(button) {
+    const first = document.getElementById(button.dataset.links.split(" ")[0]);
+    if (!first) return;
+    if (first.closest("[hidden]")) applyFilter("all");
+    markLinks(button, true);
+    first.scrollIntoView({ block: "center" });
+    clearTimeout(followSkill.timer);
+    followSkill.timer = setTimeout(clearLinks, 2800);
+  }
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const skill = event.target.closest?.("button.skill");
+    if (!skill && !$(".claim.is-linked")) return;
+    clearLinks();
+    if (skill) markLinks(skill, true);
+  });
+
+  /* ========================================================================
+     BEHAVIOUR 4: IT ADAPTS
+     A rule-based agent. Input: a motion score taken from scroll speed.
+     Output: one of three detail levels. The rules are SETTINGS.agent, and the
+     page states them in the fourth tile.
+     ======================================================================== */
+  const LEVELS = ["full", "key", "head"];
+
+  function chooseLevel(score) {
+    if (score < SETTINGS.agent.fullBelow) return "full";
+    if (score < SETTINGS.agent.keyBelow) return "key";
+    return "head";
+  }
+  function showLevel(level) {
+    if (state.level === level) return;
+    state.level = level;
+    root.dataset.detail = level;
+  }
+  function toggleAgent() {
+    state.agentOn = !state.agentOn;
+    store.set("oh-detail", state.agentOn ? "auto" : "off");
+    if (!state.agentOn) showLevel("full");
+    readouts();
+  }
+
+  const scroll = { y: window.scrollY, time: performance.now(), calmSince: 0, running: false };
+  function measureMotion() {
+    const now = performance.now();
+    const elapsed = Math.max(now - scroll.time, 1);
+    const speed = Math.abs(window.scrollY - scroll.y) / elapsed;            // px per ms
+    scroll.y = window.scrollY; scroll.time = now;
+    const instant = Math.min(speed / SETTINGS.agent.topSpeed, 1);
+    state.motion += (instant - state.motion) * 0.3;                          // smoothing
+    if (state.motion < 0.005) state.motion = 0;
+
+    if (state.agentOn) {
+      const wanted = chooseLevel(state.motion);
+      if (LEVELS.indexOf(wanted) > LEVELS.indexOf(state.level)) { showLevel(wanted); scroll.calmSince = 0; }
+      else if (wanted !== state.level) {
+        /* Return to more detail only after the page has been calm for a moment. */
+        if (!scroll.calmSince) scroll.calmSince = now;
+        if (now - scroll.calmSince > 280) { showLevel(wanted); scroll.calmSince = 0; }
+      } else scroll.calmSince = 0;
+    }
+    readouts();
+    const settling = state.agentOn && state.level !== "full";
+    if (state.motion > 0 || settling) requestAnimationFrame(measureMotion);
+    else scroll.running = false;
+  }
+  window.addEventListener("scroll", () => {
+    if (!tip.hidden) hideTip();
+    if (!scroll.running) {
+      /* scroll.y still holds where the page was before this movement began. */
+      scroll.running = true; scroll.time = performance.now() - 16;
+      requestAnimationFrame(measureMotion);
+    }
+    /* With a mouse, track what has scrolled under the pointer. On touch screens,
+       track what sits just above the middle of the view. */
+    const el = pointer.fine && pointer.x >= 0 ? trackableAt(pointer.x, pointer.y) : trackableInView();
+    if (el && el !== state.target) lockOn(el);
+  }, { passive: true });
+
+  /* ========================================================================
+     MOTION FIELD  (the background shows the motion the page is measuring)
+     A grid of marks behind the page. Still, each mark is a dot. When the page
+     scrolls or the pointer moves, marks stretch along that motion, longer with
+     speed, then settle back. Scroll speed is scaled exactly as the detail
+     agent scales it. Nothing is drawn while nothing moves.
+     ======================================================================== */
+  const field = (() => {
+    const canvas = $("#field");
+    const ctx = SETTINGS.field && canvas && canvas.getContext ? canvas.getContext("2d") : null;
+    if (!ctx) { canvas?.remove(); return { live: false, paint() {}, hold() {} }; }
+
+    const REACH = 170;                    // px around the pointer that feel its motion
+    const POINTER_TOP = 2;                // pointer speed (px per ms) that stretches a mark fully
+    let wide = 0, tall = 0, gap = 40, cols = 0, rows = 0, left = 0, top = 0;
+    let vx = new Float32Array(0), vy = new Float32Array(0);    // each mark's current stretch
+    let ink = "#000", night = false, running = false;
+    let lastY = window.scrollY, lastTime = 0, flow = 0;
+    let quietUntil = performance.now() + 700;      // while the page settles after loading, nothing counts as motion
+    const mouse = { x: -9999, y: -9999, vx: 0, vy: 0, time: 0 };
+
+    function measure() {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      wide = canvas.clientWidth; tall = canvas.clientHeight;
+      canvas.width = Math.round(wide * ratio); canvas.height = Math.round(tall * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      gap = Math.max(wide < 640 ? 32 : 40, Math.sqrt((wide * tall) / 1500));   // never more than about 1,500 marks
+      cols = Math.max(1, Math.ceil(wide / gap)); rows = Math.max(1, Math.ceil(tall / gap));
+      left = (wide - (cols - 1) * gap) / 2; top = (tall - (rows - 1) * gap) / 2;
+      vx = new Float32Array(cols * rows); vy = new Float32Array(cols * rows);
+    }
+
+    function draw() {
+      const longest = gap * 0.7;
+      const dots = new Path2D(), lines = new Path2D();
+      for (let r = 0, i = 0; r < rows; r++) {
+        const y = top + r * gap;
+        for (let c = 0; c < cols; c++, i++) {
+          const x = left + c * gap;
+          const size = Math.hypot(vx[i], vy[i]);
+          if (size < 0.8) { dots.rect(x - 0.75, y - 0.75, 1.5, 1.5); continue; }
+          const half = Math.min(size, longest) / (2 * size);
+          lines.moveTo(x - vx[i] * half, y - vy[i] * half);
+          lines.lineTo(x + vx[i] * half, y + vy[i] * half);
+        }
+      }
+      ctx.clearRect(0, 0, wide, tall);
+      ctx.fillStyle = ink; ctx.strokeStyle = ink; ctx.lineWidth = 1.25; ctx.lineCap = "round";
+      ctx.globalAlpha = night ? 0.22 : 0.26; ctx.fill(dots);
+      ctx.globalAlpha = night ? 0.26 : 0.28; ctx.stroke(lines);
+    }
+
+    function step(now) {
+      const elapsed = Math.min(Math.max(now - lastTime, 1), 64);
+      lastTime = now;
+      const reach = gap * 0.62;
+
+      /* The page moving under the visitor. Scrolling down sends the content up.
+         A move the script made (see hold), or more than a screen and a half in
+         one frame, is a jump and not a visitor scrolling: it is not shown. */
+      const moved = lastY - window.scrollY;
+      const jumped = now < quietUntil || Math.abs(moved) > window.innerHeight * 1.5;
+      const speed = jumped ? 0 : moved / elapsed;                             // px per ms, signed
+      lastY = window.scrollY;
+      const wanted = Math.sign(speed) * reach * Math.sqrt(Math.min(Math.abs(speed) / SETTINGS.agent.topSpeed, 1));
+      flow += (wanted - flow) * 0.35;
+
+      /* The pointer moving across the page: felt only by the marks around it. */
+      const pace = Math.hypot(mouse.vx, mouse.vy);
+      const push = pace > 0.01 ? (reach * Math.sqrt(Math.min(pace / POINTER_TOP, 1))) / pace : 0;
+      const px = mouse.vx * push, py = mouse.vy * push;
+      mouse.vx *= 0.86; mouse.vy *= 0.86;
+
+      let busiest = 0;
+      for (let r = 0, i = 0; r < rows; r++) {
+        const dy = top + r * gap - mouse.y;
+        for (let c = 0; c < cols; c++, i++) {
+          const dx = left + c * gap - mouse.x;
+          const near = 1 - (dx * dx + dy * dy) / (REACH * REACH);
+          const pull = near > 0 ? near * near : 0;
+          vx[i] += (px * pull - vx[i]) * 0.2;
+          vy[i] += (flow + py * pull - vy[i]) * 0.2;
+          const size = Math.abs(vx[i]) + Math.abs(vy[i]);
+          if (size > busiest) busiest = size;
+        }
+      }
+      draw();
+      if (busiest > 0.4 || speed !== 0 || pace > 0.01) { requestAnimationFrame(step); return; }
+      vx.fill(0); vy.fill(0); flow = 0; mouse.vx = 0; mouse.vy = 0;
+      draw();
+      running = false;
+    }
+
+    function wake() {
+      if (running || reduceMotion.matches) return;
+      running = true; lastTime = performance.now() - 16;
+      requestAnimationFrame(step);
+    }
+
+    function paint() {
+      ink = getComputedStyle(root).getPropertyValue("--ink").trim() || "#000";
+      night = root.dataset.theme === "night";
+      draw();
+    }
+
+    window.addEventListener("scroll", wake, { passive: true });
+    document.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch") return;
+      const now = performance.now();
+      const elapsed = Math.max(now - mouse.time, 8);
+      if (elapsed < 120 && mouse.x > -9000) {
+        mouse.vx += ((event.clientX - mouse.x) / elapsed - mouse.vx) * 0.5;
+        mouse.vy += ((event.clientY - mouse.y) / elapsed - mouse.vy) * 0.5;
+      }
+      mouse.x = event.clientX; mouse.y = event.clientY; mouse.time = now;
+      wake();
+    }, { passive: true });
+
+    if (window.ResizeObserver) new ResizeObserver(() => { measure(); paint(); }).observe(canvas);
+    measure();
+
+    return {
+      live: !reduceMotion.matches,
+      paint,
+      /** The script is moving or rebuilding the page: for a moment, do not read that as the visitor's motion. */
+      hold() { lastY = window.scrollY; quietUntil = performance.now() + 400; },
+    };
+  })();
+
+  /* ========================================================================
+     READOUTS  (the four tiles and the status bar show the same live values)
+     ======================================================================== */
+  let shown = {};                       // what each readout currently says
+  function readouts() {
+    const { c } = tally();
+    const levelName = plain(UI.detail[state.level]);
+    const shortLevel = plain(UI.hud.level[state.level]);
+    const target = state.target ? targetName(state.target) : "";
+    const score = state.motion.toFixed(2);
+
+    const set = (sel, html) => {
+      if (shown[sel] === html) return;
+      const el = $(sel);
+      if (el) { el.innerHTML = html; shown[sel] = html; }
+    };
+    const rules = { a: SETTINGS.agent.fullBelow.toFixed(2), b: SETTINGS.agent.keyBelow.toFixed(2) };
+    const hint = (id) => fill(UI.hint[id === "adapt" && field.live ? "adaptField" : id], rules);
+    const tile = (id, html) => set(`[data-read="${id}"]`, `${html}<small>${esc(hint(id))}</small>`);
+
+    tile("track", state.tracking ? fillHTML(UI.read.track, { target }) : ui(UI.read.trackOff));
+    tile("check", fillHTML(UI.read.check, { bad: facts.invented, n: facts.total }));
+    tile("review", fillHTML(UI.read.review, { c, t: CLAIMS.length }));
+    tile("adapt", state.agentOn ? fillHTML(UI.read.adapt, { s: score, level: levelName }) : ui(UI.read.adaptOff));
+
+    set('[data-hud-value="track"]', state.tracking ? esc(target) : ui(UI.hud.off));
+    set('[data-hud-value="check"]', `<i>${facts.invented}</i> ${esc(fill(UI.hud.of, { b: facts.total }))}`);
+    set('[data-hud-value="review"]', `<i>${c}</i> ${esc(fill(UI.hud.of, { b: CLAIMS.length }))}`);
+    set('[data-hud-value="detail"]', state.agentOn ? `${esc(shortLevel)} <i class="hud-score">${score}</i>` : ui(UI.hud.off));
+    $('[data-hud="check"]')?.classList.toggle("is-alert", facts.invented > 0);
+  }
+
+  /* ========================================================================
+     THE REST: language, colour scheme, filter, copy, menu
+     ======================================================================== */
+  /** Animate a DOM change where the browser supports view transitions. */
+  function transition(update) {
+    if (document.startViewTransition && !reduceMotion.matches) document.startViewTransition(update);
+    else update();
+  }
+
+  /* ---- Language ---- */
+  const headerHeight = () => $(".site-header").offsetHeight;
+
+  /* Blocks that exist in the same order in both languages. The reader's place is
+     stored as "block n, this far through it", which survives a full re-render. */
+  const LANDMARKS = "main > section, .project, .claim, .skill-group, .timeline > li, .cert-group";
+
+  function readPosition() {
+    const line = headerHeight() + 1;
+    let place = null;
+    $$(LANDMARKS).forEach((el, index) => {
+      const box = el.getBoundingClientRect();
+      if (box.height && box.top <= line) place = { index, ratio: (line - box.top) / box.height };
+    });
+    return place;
+  }
+  function restorePosition(place) {
+    const el = place && $$(LANDMARKS)[place.index];
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const top = window.scrollY + box.top + place.ratio * box.height - headerHeight() - 1;
+    jumpTo(Math.max(top, 0));
+  }
+  /** Move the page without the detail agent reading it as the visitor scrolling. */
+  function jumpTo(top) {
+    window.scrollTo({ top, behavior: "instant" });
+    scroll.y = window.scrollY;
+    field.hold();
+  }
+
+  /* The font stylesheet is loaded without blocking, so it may arrive after this
+     script starts. Fonts can only be asked for once it has. */
+  const fontSheet = $('link[rel="stylesheet"][href*="fonts.googleapis.com"]');
+  const fontSheetReady = new Promise((resolve) => {
+    if (!fontSheet || fontSheet.media === "all") { resolve(); return; }
+    fontSheet.addEventListener("load", resolve, { once: true });
+    fontSheet.addEventListener("error", resolve, { once: true });
+    setTimeout(resolve, 3000);
+  });
+
+  /** Ask the browser for the web fonts the page uses. Resolves when they are in.
+      Both scripts are asked for: each language's page shows a little of the other. */
+  function loadFonts() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    const sample = "Hamburg أبجد هوز";
+    const faces = ['700 1em "Alexandria"', '600 1em "Alexandria"', '400 1em "IBM Plex Sans Arabic"', '600 1em "IBM Plex Sans Arabic"'];
+    return fontSheetReady
+      .then(() => Promise.all(faces.map((face) => document.fonts.load(face, sample))))
+      .catch(() => {});
+  }
+
+  /** Restore now, and once more when late-loading fonts have reflowed the text,
+      unless the reader has started moving in the meantime. */
+  function holdPosition(place) {
+    let moved = false;
+    const stop = () => { moved = true; };
+    const events = ["wheel", "touchstart", "keydown", "pointerdown"];
+    events.forEach((type) => window.addEventListener(type, stop, { once: true, passive: true }));
+    restorePosition(place);
+    loadFonts().then(() => requestAnimationFrame(() => {
+      events.forEach((type) => window.removeEventListener(type, stop));
+      if (!moved) restorePosition(place);
+      relock();
+    }));
+  }
+
+  function syncUrl() {
+    try {
+      const url = new URL(location.href);
+      if (state.lang === root.dataset.defaultLang) url.searchParams.delete("lang");
+      else url.searchParams.set("lang", state.lang);
+      history.replaceState(null, "", url);
+    } catch { /* some browsers refuse this on file:// */ }
+  }
+
+  function setLanguage(lang, focusKey) {
+    if (lang === state.lang) return;
+    const place = window.scrollY > 0 ? readPosition() : null;
+    const tracked = state.target && [state.target.dataset.track, state.target.dataset.trackId];
+    transition(() => {
+      state.lang = lang;
+      store.set("oh-lang", lang);
+      render();
+      holdPosition(place);
+      /* The same thing stays tracked across the language change. */
+      if (tracked) lockOn($(`[data-track="${tracked[0]}"][data-track-id="${tracked[1]}"]`));
+      if (focusKey) $(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
+      syncUrl();
+    });
+  }
+
+  /* ---- Colour scheme: follows the device unless <html data-scheme> locks it ---- */
+  function applyScheme(dark) {
+    const scheme = root.dataset.scheme;
+    root.dataset.theme = scheme === "day" || scheme === "night" ? scheme : (dark ? "night" : "day");
+    $('meta[name="theme-color"]').content = root.dataset.theme === "night" ? "#0b0e12" : "#f3f5f7";
+    field.paint();
+  }
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  darkQuery.addEventListener?.("change", (event) => applyScheme(event.matches));
+
+  /* ---- Project filter ---- */
+  function applyFilter(area) {
+    state.filter = area;
+    let shown = 0;
+    for (const chip of $$("[data-filter]")) chip.setAttribute("aria-pressed", String(chip.dataset.filter === area));
+    for (const project of $$(".project")) {
+      const match = area === "all" || project.dataset.areas.split(" ").includes(area);
+      project.hidden = !match;
+      if (match) shown += 1;
+    }
+    const status = $("#filter-status");
+    if (status) status.textContent = fill(UI.showing, { n: shown, total: PROJECTS.length });
+  }
+
+  /* ---- Copy to clipboard ---- */
+  async function writeClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* Older browsers and some file:// contexts. */
+      const box = document.createElement("textarea");
+      box.value = text;
+      box.setAttribute("readonly", "");
+      box.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+      document.body.append(box);
+      box.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch { ok = false; }
+      box.remove();
+      return ok;
+    }
+  }
+
+  async function copy(button) {
+    const ok = await writeClipboard(button.dataset.copyReport ? reportText() : button.dataset.copy);
+    const live = $("#live");
+    if (!ok) { live.textContent = plain(UI.copyFailed); return; }
+    button.classList.add("is-done");
+    $(".btn-icon", button).innerHTML = ICON.check;
+    $(".btn-label", button).textContent = button.dataset.done;
+    live.textContent = button.dataset.done;
+    clearTimeout(button.resetTimer);
+    button.resetTimer = setTimeout(() => {
+      button.classList.remove("is-done");
+      $(".btn-icon", button).innerHTML = ICON.copy;
+      $(".btn-label", button).textContent = button.dataset.label;
+      live.textContent = "";
+    }, 2200);
+  }
+
+  /* A mail button needs a mail app on the visitor's device, and a page cannot
+     tell whether one opened. So after a click, the address appears beside it. */
+  function mailHelp(link) {
+    const row = link.closest(".project-foot, .report-actions");
+    if (!row || row.nextElementSibling?.classList.contains("mail-help")) return;
+    row.insertAdjacentHTML("afterend", `
+      <p class="mail-help">
+        <span>${ui(UI.mailHelp)} ${ltr(SETTINGS.email)}</span>
+        ${copyButton(SETTINGS.email, UI.copyEmail, UI.emailCopied, "btn-small")}
+      </p>`);
+    $("#live").textContent = `${plain(UI.mailHelp)} ${SETTINGS.email}`;
+  }
+
+  /* ---- Mobile menu ---- */
+  function setMenu(open) {
+    const nav = $("#site-nav");
+    const button = $('[data-action="menu"]');
+    if (!nav || !button) return;
+    nav.dataset.open = String(open);
+    button.setAttribute("aria-expanded", String(open));
+  }
+  const menuIsOpen = () => $("#site-nav")?.dataset.open === "true";
+
+  /* ---- Things that react to scrolling and resizing ---- */
+  let observers = [];
+  function watch() {
+    observers.forEach((o) => o.disconnect());
+    observers = [];
+
+    if (!("IntersectionObserver" in window)) {
+      root.dataset.hero = "out";
+      $$("[data-reveal]").forEach((el) => el.classList.add("is-in"));
+      return;
+    }
+
+    /* Small name in the header appears once the big one has scrolled away. */
+    const hero = new IntersectionObserver(([entry]) => {
+      root.dataset.hero = entry.isIntersecting ? "in" : "out";
+    }, { rootMargin: "-60px 0px 0px 0px" });
+    hero.observe($(".nameplate"));
+
+    /* Meters fill the first time they are seen. */
+    const reveal = new IntersectionObserver((entries, self) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("is-in");
+        state.metersSeen = true;
+        self.unobserve(entry.target);
+      }
+    }, { threshold: 0.4 });
+    $$("[data-reveal]:not(.is-in)").forEach((el) => reveal.observe(el));
+
+    /* Mark the section being read in the header. */
+    const links = new Map($$(".nav a[href^='#']").map((a) => [a.getAttribute("href").slice(1), a]));
+    const spy = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        links.forEach((a) => a.removeAttribute("aria-current"));
+        links.get(entry.target.id)?.setAttribute("aria-current", "true");
+      }
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    $$("main > section[id]").forEach((section) => spy.observe(section));
+
+    observers = [hero, reveal, spy];
+
+    /* Keep the frame on its target when the layout moves under it. */
+    if ("ResizeObserver" in window) {
+      const resize = new ResizeObserver(() => relock());
+      resize.observe($("#main"));
+      observers.push(resize);
+    }
+  }
+
+  /* ---- One listener for every control ---- */
+  document.addEventListener("click", (event) => {
+    /* On touch screens a tap on a number opens its close-up; a tap elsewhere closes it. */
+    const figure = event.target.closest(".fig");
+    if (!pointer.fine) {
+      if (figure && tip.figure !== figure) showTip(figure); else if (!tip.hidden) hideTip();
+    }
+
+    const mailButton = event.target.closest('a.btn[href^="mailto:"]');
+    if (mailButton) mailHelp(mailButton);
+
+    const control = event.target.closest("[data-action]");
+    if (!control) {
+      if (menuIsOpen() && (event.target.closest(".nav a") || !event.target.closest(".site-header"))) setMenu(false);
+      if (event.target === $("#audit")) closeAudit();                 // a click on the backdrop
+      return;
+    }
+    const claim = control.dataset.claim;
+    switch (control.dataset.action) {
+      case "lang": setLanguage(other(), control.dataset.key); break;
+      case "filter": transition(() => { applyFilter(control.dataset.filter); relock(); }); break;
+      case "copy": copy(control); break;
+      case "menu": setMenu(!menuIsOpen()); break;
+      case "track": toggleTracking(); break;
+      case "audit": openAudit(); break;
+      case "close-audit": closeAudit(); break;
+      case "begin": document.getElementById("projects").scrollIntoView(); break;
+      case "report": document.getElementById("contact").scrollIntoView(); break;
+      case "detail": toggleAgent(); break;
+      case "evidence": toggleEvidence(control); break;
+      case "confirm": decide(claim, "confirmed"); break;
+      case "dismiss": decide(claim, "dismissed"); break;
+      case "clear-review": clearReview(); break;
+      case "skill": followSkill(control); break;
+    }
+  });
+
+  document.addEventListener("focusin", (event) => {
+    const skill = event.target.closest?.("button.skill");
+    if (skill) markLinks(skill, true);
+    /* Reaching for a language control starts loading that language's fonts. */
+    if (event.target.closest?.('[data-action="lang"]')) loadFonts();
+  });
+  document.addEventListener("focusout", (event) => {
+    if (event.target.closest?.("button.skill")) clearLinks();
+  });
+  document.addEventListener("pointerover", (event) => {
+    if (event.target.closest?.('[data-action="lang"]')) loadFonts();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!tip.hidden) hideTip();
+    if (menuIsOpen()) { setMenu(false); $('[data-action="menu"]')?.focus(); }
+  });
+
+  window.addEventListener("resize", relock);
+
+  /* ========================================================================
+     START
+     ======================================================================== */
+  applyScheme(darkQuery.matches);
+  render();
+
+  /* The opening move: the frame starts as wide as the window and closes in on
+     the name. The page is readable throughout; nothing waits for this. */
+  if (state.tracking && !reduceMotion.matches && window.scrollY < 40) {
+    const pad = 12;
+    frame.style.transition = "none";
+    frame.style.transform = `translate(${pad}px, ${pad}px)`;
+    frame.style.width = `${root.clientWidth - pad * 2}px`;
+    frame.style.height = `${window.innerHeight - pad * 2 - 52}px`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      frame.style.transition = "";
+      frame.classList.add("is-acquiring");
+      lockOn($(".nameplate"));
+      setTimeout(() => frame.classList.remove("is-acquiring"), 800);
+    }));
+  }
+  /* A link straight to a section lands on it, and still does after late fonts reflow the page. */
+  const linked = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+  const land = () => {
+    if (linked) jumpTo(window.scrollY + linked.getBoundingClientRect().top - headerHeight() - 16);
+    relock();
+  };
+  let touched = false;
+  ["wheel", "touchstart", "keydown", "pointerdown"].forEach((type) =>
+    window.addEventListener(type, () => { touched = true; }, { once: true, passive: true }));
+  land();
+  loadFonts().then(() => requestAnimationFrame(() => { if (touched) relock(); else land(); }));
+})();
+</script>
+</body>
+</html>
